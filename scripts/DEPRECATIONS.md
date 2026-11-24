@@ -1,10 +1,10 @@
 # Overview
 
-The deprecation system displays warnings on API documentation pages when fields, parameters, or enum values are deprecated. Deprecations are extracted from `x-glean-release` extensions with `stage: deprecated` in OpenAPI specs, with a fallback to the older `x-glean-deprecated`, and stored in `src/data/deprecations.json`.
+The deprecation system displays warnings on API documentation pages when fields, parameters, or enum values are deprecated. Deprecations are extracted from `x-glean-release` extensions with `stage: deprecated` in OpenAPI specs and stored in `src/data/deprecations.json`.
 
 ## How It Works
 
-1. **OpenAPI specs** mark deprecated nodes with `x-glean-release` (or the older `x-glean-deprecated`). A node with `x-glean-release` ignores `x-glean-deprecated`. `scripts/release-lib.mjs` reads both.
+1. **OpenAPI specs** mark deprecated nodes with `x-glean-release`, which `scripts/release-lib.mjs` reads. The older `x-glean-experimental` and `x-glean-deprecated` annotations are no longer read.
 2. **`generate-deprecations.ts`** extracts these deprecations and outputs `deprecations.json`
 3. **`customMdGenerators.ts`** injects the `<EndpointMetadata>` component into generated API docs, passing the endpoint's active deprecations
 4. **`EndpointMetadata`** renders them: an endpoint-level deprecation sets the release stage to Deprecated (with its replacement message, removal date, and migration link; generic messages such as "Endpoint is deprecated" are omitted); field, parameter, and enum deprecations appear in a Deprecations row
@@ -133,71 +133,7 @@ FeedCategory:
         removal: "2026-01-15"
 ```
 
-`stage: beta` operations get the Beta label and the opt-in header in the cURL sample, as `x-glean-experimental` operations do. See `scripts/release-stages.test.tsx` and its fixture for every stage.
-
-## x-glean-deprecated in OpenAPI Specs (older)
-
-Specs that predate `x-glean-release` use the `x-glean-deprecated` extension:
-
-### Field Deprecation
-
-```yaml
-components:
-  schemas:
-    ChatRequest:
-      properties:
-        saveChat:
-          type: boolean
-          x-glean-deprecated:
-            id: chat-save-chat-dep
-            message: "The saveChat field is deprecated. Use chatPersistence instead."
-            introduced: "2025-03-01"
-            removal: "2026-01-15"
-            docs: "https://developers.glean.com/docs/migrations/chat-persistence"
-```
-
-### Enum Value Deprecation
-
-For deprecating specific enum values:
-
-```yaml
-components:
-  schemas:
-    FeedCategory:
-      type: string
-      enum: [ALL, MIXED, RECENT]
-      x-glean-deprecated:
-        - kind: enum-value
-          enum-value: ALL
-          id: feed-category-all-dep
-          message: "The ALL category is deprecated. Use MIXED instead."
-          introduced: "2025-03-20"
-          removal: "2026-01-15"
-```
-
-### Property with Enum Value Deprecation
-
-```yaml
-components:
-  schemas:
-    SearchRequest:
-      properties:
-        clusterType:
-          type: string
-          enum: [NONE, DOMAIN, DATASOURCE]
-          x-glean-deprecated:
-            - kind: property
-              id: search-cluster-type-dep
-              message: "The clusterType field is deprecated."
-              introduced: "2025-02-01"
-              removal: "2026-10-15"
-            - kind: enum-value
-              enum-value: NONE
-              id: search-cluster-type-none-dep
-              message: "The NONE cluster type is deprecated. Omit the field instead."
-              introduced: "2025-02-01"
-              removal: "2026-10-15"
-```
+`stage: beta` operations get the Beta label and the opt-in header in the cURL sample. See `scripts/release-stages.test.tsx` and its fixture for every stage.
 
 ## Testing the Deprecations Page
 
@@ -237,8 +173,8 @@ pnpm test scripts/deprecations-lib.test.ts
 | File | Description |
 |------|-------------|
 | `scripts/generate-deprecations.ts` | Main script to generate deprecations.json |
-| `scripts/deprecations-lib.ts` | Library for parsing x-glean-release and x-glean-deprecated from OpenAPI |
-| `scripts/release-lib.mjs` | Shared readers for x-glean-release, with the fallback to the older annotations |
+| `scripts/deprecations-lib.ts` | Library for parsing x-glean-release deprecations from OpenAPI |
+| `scripts/release-lib.mjs` | Shared readers for x-glean-release |
 | `scripts/generator/customMdGenerators.ts` | Injects EndpointMetadata into generated docs |
 | `scripts/generator/endpointMetadata.ts` | Derives release stage, authorization, and scopes for EndpointMetadata |
 | `src/data/deprecations.json` | Generated deprecations data |

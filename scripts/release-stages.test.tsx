@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { find } from 'openapi-field-finder';
 import {
   convertToDeprecationsOutput,
-  type XGleanDeprecated,
   type XGleanRelease,
 } from './deprecations-lib';
 import { extractBetaEndpoints } from './beta-lib';
@@ -55,9 +54,8 @@ describe('release-stages fixture', () => {
       '/stage/beta': 'Beta',
       '/stage/ga': 'Generally available',
       '/stage/deprecated': 'Deprecated',
-      '/legacy/experimental': 'Beta',
-      '/legacy/deprecated': 'Deprecated',
-      '/precedence': 'Generally available',
+      '/legacy/experimental': 'Generally available',
+      '/legacy/deprecated': 'Generally available',
     });
   });
 
@@ -70,7 +68,6 @@ describe('release-stages fixture', () => {
 
     expect(since).toEqual({
       '/stage/beta': '2026-09-30',
-      '/legacy/experimental': '2026-05-12',
     });
   });
 
@@ -88,10 +85,7 @@ describe('release-stages fixture', () => {
   });
 
   it('lists each deprecation and its introduced date', async () => {
-    const results = {
-      ...(await find<XGleanDeprecated>('x-glean-deprecated', [FIXTURE])),
-      ...(await find<XGleanRelease>('x-glean-release', [FIXTURE])),
-    };
+    const results = await find<XGleanRelease>('x-glean-release', [FIXTURE]);
     const output = convertToDeprecationsOutput(results);
 
     const summary = output.endpoints.map((endpoint) => ({
@@ -105,13 +99,6 @@ describe('release-stages fixture', () => {
 
     expect(summary).toEqual([
       {
-        endpoint: 'POST /legacy/deprecated',
-        deprecations: [
-          'endpoint | POST /legacy/deprecated | 2026-02-01 | 2027-10-15',
-          'enum-value | legacyEnum | LEGACY | 2026-02-04 | 2027-10-18',
-        ],
-      },
-      {
         endpoint: 'POST /stage/deprecated',
         deprecations: [
           'endpoint | POST /stage/deprecated | 2026-10-01 | 2027-04-15 | /guides/migrate',
@@ -122,7 +109,7 @@ describe('release-stages fixture', () => {
         ],
       },
     ]);
-    expect(output.totalCount).toBe(7);
+    expect(output.totalCount).toBe(5);
 
     const ids = output.endpoints.flatMap((e) =>
       e.deprecations.map((d) => d.id),
@@ -134,12 +121,8 @@ describe('release-stages fixture', () => {
   it('lists beta operations for the sidebar badge', () => {
     const endpoints = extractBetaEndpoints(loadFixture(), 'api/test-api');
 
-    expect(endpoints.map((e) => e.docId)).toEqual([
-      'api/test-api/stage-beta',
-      'api/test-api/legacy-experimental',
-    ]);
+    expect(endpoints.map((e) => e.docId)).toEqual(['api/test-api/stage-beta']);
     expect(endpoints[0]).toMatchObject({ introduced: '2026-09-30' });
-    expect(endpoints[1]).toMatchObject({ introduced: '2026-05-12' });
   });
 
   it('adds the opt-in header only to beta operations', () => {
@@ -154,6 +137,6 @@ describe('release-stages fixture', () => {
       )
       .map((op) => op.path);
 
-    expect(withHeader).toEqual(['/stage/beta', '/legacy/experimental']);
+    expect(withHeader).toEqual(['/stage/beta']);
   });
 });

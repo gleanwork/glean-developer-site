@@ -84,8 +84,8 @@ const SKILLS_MULTIPART_OPERATION_IDS = new Set([
 
 /**
  * Inject the `X-Glean-Include-Experimental` header parameter into every
- * operation that needs it: `x-glean-release` with `stage: beta`, or the older
- * `x-glean-experimental` vendor extension (see release-lib.mjs).
+ * operation that needs it: `x-glean-release` with `stage: beta` (see
+ * release-lib.mjs).
  *
  * The SDK code samples (x-codeSamples) already opt in to experimental
  * features via `includeExperimental: true`, but the cURL snippet is

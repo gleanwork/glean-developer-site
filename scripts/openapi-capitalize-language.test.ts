@@ -14,7 +14,7 @@ function loadSpec(spec: string) {
 }
 
 describe('injectExperimentalHeaders', () => {
-  it('injects the opt-in header on experimental operations', () => {
+  it('injects the opt-in header on beta operations', () => {
     const spec = loadSpec(`
 openapi: "3.0.0"
 info:
@@ -24,8 +24,8 @@ paths:
   /rest/api/v1/tool-servers/{serverId}/auth:
     get:
       operationId: getToolServerAuthStatus
-      x-glean-experimental:
-        id: 52fde6ec-c18b-4de6-b761-f82008542ae7
+      x-glean-release:
+        stage: beta
         introduced: "2026-07-02"
       parameters:
         - in: path
@@ -65,8 +65,8 @@ paths:
   /rest/api/v1/search:
     post:
       operationId: search
-      x-glean-experimental:
-        id: abc
+      x-glean-release:
+        stage: beta
       responses:
         200:
           description: Success
@@ -109,8 +109,8 @@ paths:
   /rest/api/v1/search:
     post:
       operationId: search
-      x-glean-experimental:
-        id: abc
+      x-glean-release:
+        stage: beta
       responses:
         200:
           description: Success
@@ -135,8 +135,8 @@ paths:
   /rest/api/v1/search:
     post:
       operationId: search
-      x-glean-experimental:
-        id: abc
+      x-glean-release:
+        stage: beta
       parameters:
         - in: header
           name: ${HEADER_NAME}
@@ -174,8 +174,8 @@ paths:
   /rest/api/v1/search:
     post:
       operationId: search
-      x-glean-experimental:
-        id: abc
+      x-glean-release:
+        stage: beta
       parameters:
         - in: header
           name: x-glean-include-experimental
@@ -204,8 +204,8 @@ paths:
   /rest/api/v1/search:
     post:
       operationId: search
-      x-glean-experimental:
-        id: abc
+      x-glean-release:
+        stage: beta
       parameters:
         - in: query
           name: ${HEADER_NAME}
@@ -292,7 +292,7 @@ paths:
     expect(versionSample.source).not.toContain(HEADER_NAME);
   });
 
-  it('keeps the experimental opt-in header while the operation is experimental', () => {
+  it('keeps the experimental opt-in header while the operation is beta', () => {
     const spec = loadSpec(`
 openapi: "3.0.0"
 info:
@@ -302,7 +302,8 @@ paths:
   /api/skills/validation:
     post:
       operationId: platform-skills-validate
-      x-glean-experimental: true
+      x-glean-release:
+        stage: beta
       requestBody:
         content:
           multipart/form-data:
