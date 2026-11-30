@@ -18,9 +18,9 @@ This MCP server exposes the Glean developer documentation (developers.glean.com)
 4. **Refine when results are thin.** Search again with synonyms, narrower terms, or terms you saw in fetched pages. Try two or three searches before concluding the docs don't cover something.
 5. **Answer from the docs.** Ground the answer in fetched content and link the pages you used (add `#heading-id` anchors where useful). If the docs don't cover the question, say so instead of guessing.
 
-## Agents use the Remote MCP server
+## Existing agents use the Remote MCP server
 
-If an agent talks to Glean, it uses the Remote MCP server, not the REST APIs. That includes agents, chatbots, RAG applications, LLM evaluations, and MCP servers that wrap the Search API. The REST APIs are for code that talks to Glean without an agent. When a user asks for code that sends Glean results to an LLM, confirm which case applies before writing a wrapper around a REST endpoint, and for the agent case point to `/guides/mcp` and `/api-info/client/getting-started/choosing-a-retrieval-interface`.
+If a user wants an existing AI agent or coding assistant, such as Claude Code, Cursor, or ChatGPT, to pull Glean content in as context, that agent connects to the Remote MCP server rather than calling the REST APIs directly. Do not write a script or an MCP server that wraps the Search API for that. The REST APIs, including the Chat and Agents APIs, remain the right choice when the user is building their own application or agent backend. When a user asks for code that sends Glean results to an LLM, check which case applies before writing it, and for the existing-agent case point to `/guides/mcp` and `/api-info/client/getting-started/choosing-a-retrieval-interface`.
 
 ## Where things are
 

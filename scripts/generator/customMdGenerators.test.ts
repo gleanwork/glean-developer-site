@@ -40,7 +40,7 @@ describe('customApiMdGenerator agent routing', () => {
       'import AgentRetrievalRouting from "@site/docs/_partials/_agent-retrieval-routing.mdx";',
     );
     expect(mdx).toContain('<AgentRetrievalRouting />');
-    expect(mdx).toContain('use the [Remote MCP server](/guides/mcp)');
+    expect(mdx).toContain('Connect it to the [Remote MCP server](/guides/mcp)');
   });
 
   it('leaves other pages unchanged', () => {
