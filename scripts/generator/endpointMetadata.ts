@@ -22,8 +22,6 @@ export interface ApiOperation {
   deprecated?: boolean;
   'x-visibility'?: string;
   'x-beta'?: boolean;
-  'x-glean-experimental'?: { id?: string; introduced?: string } | boolean;
-  'x-glean-deprecated'?: unknown;
   'x-glean-scopes'?: EndpointScopes;
   'x-glean-release'?: {
     stage?: string;
@@ -82,10 +80,11 @@ export function deprecationMessage(
 /**
  * Derive the lifecycle stage from `x-glean-release` (see release-lib.mjs).
  *
- * Without `x-glean-release`, fall back to the older markers: an endpoint-level
- * deprecation (or `deprecated: true`) wins, as it is the most actionable, then
- * `x-glean-experimental`, `x-beta`, or `x-visibility: Preview` mean beta.
- * Otherwise the stage is GA.
+ * Without `x-glean-release`, fall back to the standard markers: an
+ * endpoint-level deprecation (or `deprecated: true`) wins, as it is the most
+ * actionable, then `x-beta` or `x-visibility: Preview` mean beta. Otherwise
+ * the stage is GA. The older `x-glean-experimental` and `x-glean-deprecated`
+ * annotations are not read.
  */
 export function deriveRelease(
   api: ApiOperation,

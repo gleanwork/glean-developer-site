@@ -1,10 +1,12 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { Project } from 'fixturify-project';
 import { find } from 'openapi-field-finder';
 import {
   convertToDeprecationsOutput,
-  type XGleanDeprecated,
+  generateDeprecations,
+  type DeprecationsOutput,
   type XGleanRelease,
 } from './deprecations-lib';
 
@@ -42,18 +44,19 @@ paths:
   /api/v1/legacy:
     post:
       summary: Legacy endpoint
-      x-glean-deprecated:
-        id: legacy-endpoint
-        message: Use /api/v2/new instead
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: Use /api/v2/new instead
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -63,7 +66,7 @@ paths:
     expect(result.endpoints[0].path).toBe('/api/v1/legacy');
     expect(result.endpoints[0].deprecations).toHaveLength(1);
     expect(result.endpoints[0].deprecations[0]).toMatchObject({
-      id: 'legacy-endpoint',
+      id: 'POST /api/v1/legacy endpoint',
       type: 'endpoint',
       name: 'POST /api/v1/legacy',
       message: 'Use /api/v2/new instead',
@@ -88,18 +91,19 @@ paths:
           in: query
           schema:
             type: string
-          x-glean-deprecated:
-            id: old-filter-param
-            message: Use filter instead
-            introduced: "2025-01-01"
-            removal: "2025-07-01"
+          x-glean-release:
+            stage: deprecated
+            deprecation:
+              message: Use filter instead
+              introduced: "2025-01-01"
+              removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -107,7 +111,7 @@ paths:
     expect(result.endpoints).toHaveLength(1);
     expect(result.endpoints[0].deprecations).toHaveLength(1);
     expect(result.endpoints[0].deprecations[0]).toMatchObject({
-      id: 'old-filter-param',
+      id: 'GET /api/v1/search parameter parameters.0',
       type: 'parameter',
       name: 'param[0]',
       message: 'Use filter instead',
@@ -132,18 +136,19 @@ paths:
               properties:
                 legacyId:
                   type: string
-                  x-glean-deprecated:
-                    id: legacy-id-field
-                    message: Use uuid instead
-                    introduced: "2025-01-01"
-                    removal: "2025-07-01"
+                  x-glean-release:
+                    stage: deprecated
+                    deprecation:
+                      message: Use uuid instead
+                      introduced: "2025-01-01"
+                      removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -151,7 +156,7 @@ paths:
     expect(result.endpoints).toHaveLength(1);
     expect(result.endpoints[0].deprecations).toHaveLength(1);
     expect(result.endpoints[0].deprecations[0]).toMatchObject({
-      id: 'legacy-id-field',
+      id: 'POST /api/v1/users field legacyId',
       type: 'field',
       name: 'legacyId',
     });
@@ -173,20 +178,20 @@ paths:
           schema:
             type: string
             enum: [ASC, DESC, LEGACY_DEFAULT]
-          x-glean-deprecated:
-            - id: legacy-sort-value
-              kind: enum-value
-              enum-value: LEGACY_DEFAULT
-              message: Use ASC or DESC
-              introduced: "2025-01-01"
-              removal: "2025-07-01"
+            x-glean-release:
+              - stage: deprecated
+                enum-value: LEGACY_DEFAULT
+                deprecation:
+                  message: Use ASC or DESC
+                  introduced: "2025-01-01"
+                  removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -194,14 +199,15 @@ paths:
     expect(result.endpoints).toHaveLength(1);
     expect(result.endpoints[0].deprecations).toHaveLength(1);
     expect(result.endpoints[0].deprecations[0]).toMatchObject({
-      id: 'legacy-sort-value',
+      id: 'GET /api/v1/items enum-value parameters.0.schema LEGACY_DEFAULT',
       type: 'enum-value',
+      name: 'param[0]',
       enumValue: 'LEGACY_DEFAULT',
       message: 'Use ASC or DESC',
     });
   });
 
-  it('should extract property deprecation from enum array format', async () => {
+  it('should extract the object-form deprecation of an enum property', async () => {
     project.files['spec.yaml'] = `
 openapi: "3.0.0"
 info:
@@ -220,9 +226,9 @@ paths:
                 userType:
                   type: string
                   enum: [internal, external, legacy]
-                  x-glean-deprecated:
-                    - id: user-type-prop
-                      kind: property
+                  x-glean-release:
+                    stage: deprecated
+                    deprecation:
                       message: Use status instead
                       introduced: "2025-01-01"
                       removal: "2025-07-01"
@@ -232,7 +238,7 @@ paths:
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -240,7 +246,7 @@ paths:
     expect(result.endpoints).toHaveLength(1);
     expect(result.endpoints[0].deprecations).toHaveLength(1);
     expect(result.endpoints[0].deprecations[0]).toMatchObject({
-      id: 'user-type-prop',
+      id: 'POST /api/v1/users field userType',
       type: 'field',
       name: 'userType',
     });
@@ -256,19 +262,20 @@ paths:
   /api/v1/legacy:
     get:
       summary: Legacy endpoint
-      x-glean-deprecated:
-        id: legacy-endpoint
-        message: Deprecated
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
         docs: https://docs.example.com/migration
+        deprecation:
+          message: Deprecated
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -288,28 +295,30 @@ paths:
   /api/v1/resource:
     get:
       summary: Get resource
-      x-glean-deprecated:
-        id: get-dep
-        message: GET deprecated
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: GET deprecated
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
     post:
       summary: Create resource
-      x-glean-deprecated:
-        id: post-dep
-        message: POST deprecated
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: POST deprecated
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -331,37 +340,40 @@ info:
 paths:
   /z-path:
     get:
-      x-glean-deprecated:
-        id: z-get
-        message: deprecated
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: deprecated
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
   /a-path:
     post:
-      x-glean-deprecated:
-        id: a-post
-        message: deprecated
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: deprecated
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
     get:
-      x-glean-deprecated:
-        id: a-get
-        message: deprecated
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: deprecated
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
@@ -498,23 +510,37 @@ components:
     ]);
   });
 
-  it('should deduplicate deprecations by id within endpoint', async () => {
-    // This tests the deduplication logic when the same deprecation id appears multiple times
-    const result = convertToDeprecationsOutput({
-      'paths./api.get.x-glean-deprecated': {
-        id: 'dup-id',
-        message: 'First occurrence',
-        introduced: '2025-01-01',
-        removal: '2025-07-01',
-      },
-    });
+  it('ignores the old x-glean-deprecated annotation', async () => {
+    project.files['spec.yaml'] = `
+openapi: "3.0.0"
+info:
+  title: Test API
+  version: "1.0.0"
+paths:
+  /api/v1/legacy:
+    post:
+      x-glean-deprecated:
+        id: legacy-endpoint
+        message: Use /api/v2/new instead
+        introduced: "2025-01-01"
+        removal: "2025-07-01"
+      responses:
+        200:
+          description: Success
+`;
+    await project.write();
 
-    // Add same id again via direct manipulation to test dedup
-    // (In practice this shouldn't happen, but we test the safety mechanism)
-    expect(result.endpoints[0].deprecations).toHaveLength(1);
+    const outputPath = path.join(project.baseDir, 'deprecations.json');
+    await generateDeprecations([specPath(project)], outputPath);
+    const output: DeprecationsOutput = JSON.parse(
+      fs.readFileSync(outputPath, 'utf8'),
+    );
+
+    expect(output.endpoints).toEqual([]);
+    expect(output.totalCount).toBe(0);
   });
 
-  it('should handle mixed enum-value and property deprecations', async () => {
+  it('should extract every enum-value deprecation in the list form', async () => {
     project.files['spec.yaml'] = `
 openapi: "3.0.0"
 info:
@@ -532,50 +558,52 @@ paths:
                 userType:
                   type: string
                   enum: [internal, external, legacy, deprecated_status]
-                  x-glean-deprecated:
-                    - id: prop-dep
-                      kind: property
-                      message: Use status instead
-                      introduced: "2025-01-01"
-                      removal: "2025-07-01"
-                    - id: legacy-enum
-                      kind: enum-value
+                  x-glean-release:
+                    - stage: deprecated
                       enum-value: legacy
-                      message: Use internal or external
-                      introduced: "2025-01-01"
-                      removal: "2025-07-01"
-                    - id: deprecated-status-enum
-                      kind: enum-value
-                      enum-value: deprecated_status
-                      message: Use active or inactive
-                      introduced: "2025-01-01"
-                      removal: "2025-07-01"
+                      deprecation:
+                        message: Use internal or external
+                        introduced: "2025-01-01"
+                        removal: "2025-07-01"
+                    - stage: deprecated
+                      deprecation:
+                        enum-value: deprecated_status
+                        message: Use active or inactive
+                        introduced: "2025-01-01"
+                        removal: "2025-07-01"
       responses:
         200:
           description: Success
 `;
     await project.write();
 
-    const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+    const findResults = await find<XGleanRelease>('x-glean-release', [
       specPath(project),
     ]);
     const result = convertToDeprecationsOutput(findResults);
 
     expect(result.endpoints).toHaveLength(1);
-    expect(result.endpoints[0].deprecations).toHaveLength(3);
-
-    const types = result.endpoints[0].deprecations.map((d) => d.type);
-    expect(types).toContain('field'); // property kind maps to field type
-    expect(types.filter((t) => t === 'enum-value')).toHaveLength(2);
+    expect(
+      result.endpoints[0].deprecations.map(({ type, name, enumValue }) => ({
+        type,
+        name,
+        enumValue,
+      })),
+    ).toEqual([
+      { type: 'enum-value', name: 'userType', enumValue: 'legacy' },
+      { type: 'enum-value', name: 'userType', enumValue: 'deprecated_status' },
+    ]);
   });
 
   it('should ignore non-paths deprecations', () => {
     const result = convertToDeprecationsOutput({
-      'components.schemas.User.x-glean-deprecated': {
-        id: 'schema-dep',
-        message: 'Schema deprecated',
-        introduced: '2025-01-01',
-        removal: '2025-07-01',
+      'components.schemas.User.x-glean-release': {
+        stage: 'deprecated',
+        deprecation: {
+          message: 'Schema deprecated',
+          introduced: '2025-01-01',
+          removal: '2025-07-01',
+        },
       },
     });
 
@@ -619,11 +647,12 @@ info:
 paths:
   /api/v1/users:
     get:
-      x-glean-deprecated:
-        id: found-dep
-        message: Found deprecation
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: Found deprecation
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
@@ -647,7 +676,7 @@ paths:
         },
       ];
 
-      const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+      const findResults = await find<XGleanRelease>('x-glean-release', [
         specPath(project),
       ]);
       const result = convertToDeprecationsOutput(findResults, extraEndpoints);
@@ -669,11 +698,12 @@ info:
 paths:
   /api/v1/users:
     get:
-      x-glean-deprecated:
-        id: found-dep
-        message: Found deprecation
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: Found deprecation
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
@@ -697,7 +727,7 @@ paths:
         },
       ];
 
-      const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+      const findResults = await find<XGleanRelease>('x-glean-release', [
         specPath(project),
       ]);
       const result = convertToDeprecationsOutput(findResults, extraEndpoints);
@@ -705,8 +735,8 @@ paths:
       expect(result.endpoints).toHaveLength(1);
       expect(result.endpoints[0].deprecations).toHaveLength(2);
       expect(result.endpoints[0].deprecations.map((d) => d.id).sort()).toEqual([
+        'GET /api/v1/users endpoint',
         'extra-dep',
-        'found-dep',
       ]);
       expect(result.totalCount).toBe(2);
     });
@@ -720,11 +750,12 @@ info:
 paths:
   /api/v1/users:
     get:
-      x-glean-deprecated:
-        id: same-id
-        message: Found deprecation
-        introduced: "2025-01-01"
-        removal: "2025-07-01"
+      x-glean-release:
+        stage: deprecated
+        deprecation:
+          message: Found deprecation
+          introduced: "2025-01-01"
+          removal: "2025-07-01"
       responses:
         200:
           description: Success
@@ -737,7 +768,7 @@ paths:
           path: '/api/v1/users',
           deprecations: [
             {
-              id: 'same-id',
+              id: 'GET /api/v1/users endpoint',
               type: 'endpoint' as const,
               name: 'GET /api/v1/users',
               message: 'Extra with same id',
@@ -748,13 +779,13 @@ paths:
         },
       ];
 
-      const findResults = await find<XGleanDeprecated>('x-glean-deprecated', [
+      const findResults = await find<XGleanRelease>('x-glean-release', [
         specPath(project),
       ]);
       const result = convertToDeprecationsOutput(findResults, extraEndpoints);
 
       expect(result.endpoints).toHaveLength(1);
-      // Should deduplicate - only one deprecation with id 'same-id'
+      // Should deduplicate - only one deprecation with id 'GET /api/v1/users endpoint'
       expect(result.endpoints[0].deprecations).toHaveLength(1);
       expect(result.totalCount).toBe(1);
     });

@@ -1,6 +1,6 @@
 # A published spec with one operation per x-glean-release stage, plus the
-# older x-glean-experimental and x-glean-deprecated annotations. Used by
-# scripts/release-stages.test.tsx.
+# older x-glean-experimental and x-glean-deprecated annotations, which are no
+# longer read. Used by scripts/release-stages.test.tsx.
 openapi: 3.0.0
 info:
   version: 0.9.0
@@ -89,6 +89,7 @@ paths:
       responses:
         '200':
           description: OK
+  # The old annotations are ignored, so the next two operations are GA.
   /legacy/experimental:
     post:
       operationId: legacy-experimental
@@ -101,7 +102,6 @@ paths:
   /legacy/deprecated:
     post:
       operationId: legacy-deprecated
-      deprecated: true
       x-glean-deprecated:
         id: 0d9a8a3c-8c47-4c2f-9a39-3f0f6f4f3a10
         message: Use POST /stage/ga instead
@@ -125,22 +125,6 @@ paths:
                       message: Use STANDARD instead
                       introduced: '2026-02-04'
                       removal: '2027-10-18'
-      responses:
-        '200':
-          description: OK
-  /precedence:
-    post:
-      operationId: precedence
-      # x-glean-release wins, so the older annotations below are ignored.
-      x-glean-release:
-        stage: ga
-      x-glean-experimental:
-        id: 9b7f0b8e-4b6d-4a63-9f43-1b8f5f3f2e11
-      x-glean-deprecated:
-        id: 1c2d3e4f-0000-4000-8000-000000000000
-        message: Ignored
-        introduced: '2026-01-01'
-        removal: '2027-07-01'
       responses:
         '200':
           description: OK

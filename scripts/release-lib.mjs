@@ -1,10 +1,9 @@
 /**
  * Readers for a node's lifecycle stage in the published OpenAPI specs.
  *
- * `x-glean-release` is the lifecycle annotation. Until every spec uses it,
- * these readers fall back to the older `x-glean-experimental` and
- * `x-glean-deprecated` annotations. A node that has `x-glean-release` ignores
- * the older ones.
+ * `x-glean-release` is the only lifecycle annotation these readers know. The
+ * older `x-glean-experimental` and `x-glean-deprecated` annotations are no
+ * longer read: a node that has only those sets no stage.
  *
  * `x-glean-release` has two forms:
  *
@@ -36,8 +35,6 @@
  */
 
 export const RELEASE_EXTENSION = 'x-glean-release';
-export const EXPERIMENTAL_EXTENSION = 'x-glean-experimental';
-export const DEPRECATED_EXTENSION = 'x-glean-deprecated';
 
 /**
  * @typedef {'unreleased' | 'beta' | 'ga' | 'deprecated'} ReleaseStage
@@ -85,7 +82,7 @@ function releaseDeprecation(entry) {
 
 /**
  * The deprecation that the object form of `x-glean-release` sets on the node,
- * or undefined. Does not read `x-glean-deprecated`.
+ * or undefined.
  *
  * @param {unknown} node An operation, parameter, or schema
  * @returns {ReleaseDeprecation | undefined}
@@ -97,8 +94,7 @@ export function getReleaseDeprecation(node) {
 }
 
 /**
- * The enum values that the list form of `x-glean-release` deprecates. Does
- * not read `x-glean-deprecated`.
+ * The enum values that the list form of `x-glean-release` deprecates.
  *
  * @param {unknown} node A schema
  * @returns {Array<{ enumValue: string, deprecation: ReleaseDeprecation }>}
@@ -125,9 +121,7 @@ export function getReleaseEnumValueDeprecations(node) {
  * The stage an operation sets on itself, or undefined when it sets none
  * (it is then GA).
  *
- * Reads the object form of `x-glean-release`. Without it, an object-form
- * `x-glean-deprecated` means deprecated and `x-glean-experimental` means beta.
- * Deprecated wins when an operation has both old annotations.
+ * Reads the object form of `x-glean-release`.
  *
  * @param {unknown} operation
  * @returns {OperationRelease | undefined}
@@ -136,52 +130,23 @@ export function getOperationRelease(operation) {
   if (!isPlainObject(operation)) return undefined;
 
   const release = operation[RELEASE_EXTENSION];
-  if (release !== undefined) {
-    if (!isPlainObject(release) || !STAGES.has(release.stage)) {
-      return undefined;
-    }
-    /** @type {OperationRelease} */
-    const result = { stage: release.stage };
-    if (typeof release.introduced === 'string') {
-      result.introduced = release.introduced;
-    }
-    if (typeof release.docs === 'string') result.docs = release.docs;
-    const deprecation = releaseDeprecation(release);
-    if (deprecation) result.deprecation = deprecation;
-    return result;
+  if (!isPlainObject(release) || !STAGES.has(release.stage)) {
+    return undefined;
   }
-
-  const deprecated = operation[DEPRECATED_EXTENSION];
-  if (isPlainObject(deprecated)) {
-    const { message, introduced, removal, docs } = deprecated;
-    return {
-      stage: 'deprecated',
-      deprecation: { message, introduced, removal, docs },
-    };
+  /** @type {OperationRelease} */
+  const result = { stage: release.stage };
+  if (typeof release.introduced === 'string') {
+    result.introduced = release.introduced;
   }
-
-  const experimental = operation[EXPERIMENTAL_EXTENSION];
-  if (experimental) {
-    /** @type {OperationRelease} */
-    const result = { stage: 'beta' };
-    if (isPlainObject(experimental)) {
-      if (typeof experimental.introduced === 'string') {
-        result.introduced = experimental.introduced;
-      }
-      if (typeof experimental.docs === 'string') {
-        result.docs = experimental.docs;
-      }
-    }
-    return result;
-  }
-
-  return undefined;
+  if (typeof release.docs === 'string') result.docs = release.docs;
+  const deprecation = releaseDeprecation(release);
+  if (deprecation) result.deprecation = deprecation;
+  return result;
 }
 
 /**
  * Whether calling the operation needs the opt-in header: `stage: beta` (or
- * `unreleased`), or an old `x-glean-experimental` annotation. An operation
- * with both old annotations still needs it.
+ * `unreleased`).
  *
  * @param {unknown} operation
  * @returns {boolean}
@@ -190,9 +155,5 @@ export function requiresOptIn(operation) {
   if (!isPlainObject(operation)) return false;
 
   const release = operation[RELEASE_EXTENSION];
-  if (release !== undefined) {
-    return isPlainObject(release) && OPT_IN_STAGES.has(release.stage);
-  }
-
-  return Boolean(operation[EXPERIMENTAL_EXTENSION]);
+  return isPlainObject(release) && OPT_IN_STAGES.has(release.stage);
 }

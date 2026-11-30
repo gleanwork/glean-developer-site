@@ -63,16 +63,17 @@ describe('deriveRelease', () => {
     expect(deriveRelease(base, [generic]).message).toBeUndefined();
   });
 
-  it('maps x-glean-experimental to beta with its introduced date', () => {
-    const release = deriveRelease(
-      { ...base, 'x-glean-experimental': { introduced: '2026-06-23' } },
-      [],
-    );
-    expect(release).toEqual({
-      stage: 'beta',
-      since: '2026-06-23',
-      optIn: true,
-    });
+  it('ignores the old x-glean-experimental and x-glean-deprecated annotations', () => {
+    const old = {
+      ...base,
+      'x-glean-experimental': { introduced: '2026-06-23' },
+      'x-glean-deprecated': {
+        message: 'Use POST /api/agents/search instead.',
+        introduced: '2026-08-25',
+        removal: '2027-04-15',
+      },
+    } as ApiOperation;
+    expect(deriveRelease(old, [])).toEqual({ stage: 'ga' });
   });
 
   it('maps x-beta and Preview visibility to beta without the opt-in header', () => {
@@ -129,7 +130,6 @@ describe('deriveRelease', () => {
           ...base,
           deprecated: true,
           'x-beta': true,
-          'x-glean-experimental': { introduced: '2026-06-23' },
           'x-glean-release': { stage: 'ga' },
         },
         [],
@@ -154,18 +154,7 @@ describe('deriveRelease', () => {
 
   it('keeps deprecated ahead of beta for the older markers', () => {
     expect(
-      deriveRelease(
-        {
-          ...base,
-          'x-glean-experimental': { introduced: '2026-06-23' },
-          'x-glean-deprecated': {
-            message: 'Use POST /api/agents/search instead.',
-            introduced: '2026-08-25',
-            removal: '2027-04-15',
-          },
-        },
-        [],
-      ).stage,
+      deriveRelease({ ...base, deprecated: true, 'x-beta': true }, []).stage,
     ).toBe('deprecated');
   });
 });

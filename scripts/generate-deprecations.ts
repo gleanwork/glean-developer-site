@@ -2,7 +2,7 @@
 
 /**
  * Generate deprecations.json from OpenAPI specs by extracting x-glean-release
- * deprecations, with a fallback to x-glean-deprecated.
+ * deprecations.
  *
  * Usage: pnpm generate:deprecations
  */

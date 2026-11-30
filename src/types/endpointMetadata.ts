@@ -4,10 +4,9 @@ import type { DeprecationItem } from './deprecations';
  * Lifecycle stage shown on an API reference page.
  *
  * The stage comes from `x-glean-release.stage`. Published specs never contain
- * `unreleased` nodes. Operations without `x-glean-release` fall back to the
- * older extensions:
- * - endpoint-level `x-glean-deprecated` (or `deprecated: true`) → `deprecated`
- * - `x-glean-experimental`, `x-beta`, or `x-visibility: Preview` → `beta`
+ * `unreleased` nodes. Operations without `x-glean-release` fall back to:
+ * - an endpoint-level deprecation (or `deprecated: true`) → `deprecated`
+ * - `x-beta` or `x-visibility: Preview` → `beta`
  * - otherwise → `ga`
  */
 export type ReleaseStage = 'beta' | 'ga' | 'deprecated';

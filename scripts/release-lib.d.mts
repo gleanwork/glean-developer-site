@@ -1,8 +1,6 @@
 // Types for release-lib.mjs. See that file for the x-glean-release shape.
 
 export declare const RELEASE_EXTENSION: 'x-glean-release';
-export declare const EXPERIMENTAL_EXTENSION: 'x-glean-experimental';
-export declare const DEPRECATED_EXTENSION: 'x-glean-deprecated';
 
 export type ReleaseStage = 'unreleased' | 'beta' | 'ga' | 'deprecated';
 

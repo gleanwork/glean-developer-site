@@ -1,34 +1,19 @@
 import fs from 'node:fs';
 import { find, type ISearchResult } from 'openapi-field-finder';
 import {
-  DEPRECATED_EXTENSION,
   RELEASE_EXTENSION,
   getReleaseDeprecation,
   getReleaseEnumValueDeprecations,
 } from './release-lib.mjs';
 
-interface XGleanDeprecatedBase {
+/** A deprecation with the id the page and the RSS feed tell it apart by. */
+interface IdentifiedDeprecation {
   id: string;
   message: string;
   introduced: string;
   removal: string;
   docs?: string;
 }
-
-export interface XGleanDeprecatedObject extends XGleanDeprecatedBase {}
-export interface XGleanDeprecatedEnumProperty extends XGleanDeprecatedBase {
-  kind: 'property';
-}
-export interface XGleanDeprecatedEnumValue extends XGleanDeprecatedBase {
-  kind: 'enum-value';
-  'enum-value': string;
-}
-
-export type XGleanDeprecatedArrayElement =
-  XGleanDeprecatedEnumProperty | XGleanDeprecatedEnumValue;
-
-export type XGleanDeprecated =
-  XGleanDeprecatedObject | XGleanDeprecatedArrayElement[];
 
 interface XGleanReleaseDeprecation {
   message?: string;
@@ -53,18 +38,13 @@ interface XGleanReleaseEnumValue {
 }
 
 /**
- * `x-glean-release`, which replaces `x-glean-deprecated`. The object form sets
- * the node's stage. The list form only deprecates enum values.
+ * `x-glean-release`. The object form sets the node's stage. The list form only
+ * deprecates enum values.
  */
 export type XGleanRelease = XGleanReleaseObject | XGleanReleaseEnumValue[];
 
-/**
- * Search results keyed by dot path. Keys end in `.x-glean-deprecated` or
- * `.x-glean-release`.
- */
-export type LifecycleSearchResult = ISearchResult<
-  XGleanDeprecated | XGleanRelease
->;
+/** Search results keyed by dot path. Keys end in `.x-glean-release`. */
+export type LifecycleSearchResult = ISearchResult<XGleanRelease>;
 
 export type DeprecationType = 'endpoint' | 'parameter' | 'field' | 'enum-value';
 
@@ -96,10 +76,10 @@ export async function generateDeprecations(
   outputLocation: string,
   extraEndpoints?: EndpointGroup[],
 ) {
-  const deprecations: LifecycleSearchResult = {
-    ...(await find<XGleanDeprecated>(DEPRECATED_EXTENSION, inputSpecs)),
-    ...(await find<XGleanRelease>(RELEASE_EXTENSION, inputSpecs)),
-  };
+  const deprecations: LifecycleSearchResult = await find<XGleanRelease>(
+    RELEASE_EXTENSION,
+    inputSpecs,
+  );
 
   const output = convertToDeprecationsOutput(deprecations, extraEndpoints);
   fs.writeFileSync(outputLocation, JSON.stringify(output, null, 2) + '\n');
@@ -113,7 +93,7 @@ interface ParsedPath {
   context: string[];
 }
 
-const ANNOTATION_SUFFIX = /\.(x-glean-deprecated|x-glean-release)$/;
+const ANNOTATION_SUFFIX = /\.x-glean-release$/;
 
 /** The dot path of the node that carries the annotation. */
 function nodePath(dotPath: string): string {
@@ -122,7 +102,7 @@ function nodePath(dotPath: string): string {
 
 /**
  * Parse a dot-notation path to extract endpoint info
- * @example "paths./users.get.x-glean-deprecated" → { apiPath: "/users", method: "GET", context: [] }
+ * @example "paths./users.get.x-glean-release" → { apiPath: "/users", method: "GET", context: [] }
  * @example "paths./users.get.parameters.0.x-glean-release" → { apiPath: "/users", method: "GET", context: ["parameters", "0"] }
  */
 function parseDotPath(dotPath: string): ParsedPath | null {
@@ -231,7 +211,7 @@ function releaseDeprecationItems(
           {
             ...own,
             id: releaseDeprecationId(endpointKey, type, context),
-          } as XGleanDeprecatedBase,
+          } as IdentifiedDeprecation,
           type,
           name,
         ),
@@ -251,7 +231,7 @@ function releaseDeprecationItems(
             context,
             enumValue,
           ),
-        } as XGleanDeprecatedBase,
+        } as IdentifiedDeprecation,
         'enum-value',
         name,
         enumValue,
@@ -263,10 +243,10 @@ function releaseDeprecationItems(
 }
 
 /**
- * Create a DeprecationItem from x-glean-deprecated data
+ * Create a DeprecationItem from a deprecation and its id
  */
 function createDeprecationItem(
-  deprecated: XGleanDeprecatedBase,
+  deprecated: IdentifiedDeprecation,
   type: DeprecationType,
   name: string,
   enumValue?: string,
@@ -290,13 +270,6 @@ export function convertToDeprecationsOutput(
 ): DeprecationsOutput {
   const endpoints = new Map<string, EndpointGroup>();
 
-  // A node with x-glean-release ignores its x-glean-deprecated.
-  const releaseNodes = new Set(
-    Object.keys(results)
-      .filter((dotPath) => dotPath.endsWith(`.${RELEASE_EXTENSION}`))
-      .map(nodePath),
-  );
-
   // Merge extra endpoints first (for local testing)
   if (extraEndpoints) {
     for (const extra of extraEndpoints) {
@@ -314,8 +287,7 @@ export function convertToDeprecationsOutput(
   }
 
   for (const [dotPath, value] of Object.entries(results)) {
-    const isRelease = dotPath.endsWith(`.${RELEASE_EXTENSION}`);
-    if (!isRelease && releaseNodes.has(nodePath(dotPath))) continue;
+    if (!dotPath.endsWith(`.${RELEASE_EXTENSION}`)) continue;
 
     const parsed = parseDotPath(dotPath);
     if (!parsed) continue;
@@ -338,39 +310,9 @@ export function convertToDeprecationsOutput(
       const type = getDeprecationType(context);
       const name = extractName(context, key);
 
-      if (isRelease) {
-        endpoint.deprecations.push(
-          ...releaseDeprecationItems(
-            value as XGleanRelease,
-            key,
-            context,
-            type,
-            name,
-          ),
-        );
-        continue;
-      }
-
-      const legacy = value as XGleanDeprecated;
-      if (Array.isArray(legacy)) {
-        // Enum value deprecations (array format)
-        for (const item of legacy) {
-          if ('kind' in item && item.kind === 'enum-value') {
-            endpoint.deprecations.push(
-              createDeprecationItem(
-                item,
-                'enum-value',
-                name,
-                item['enum-value'],
-              ),
-            );
-          } else if ('kind' in item && item.kind === 'property') {
-            endpoint.deprecations.push(createDeprecationItem(item, type, name));
-          }
-        }
-      } else {
-        endpoint.deprecations.push(createDeprecationItem(legacy, type, name));
-      }
+      endpoint.deprecations.push(
+        ...releaseDeprecationItems(value, key, context, type, name),
+      );
     }
   }
 
