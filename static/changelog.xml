@@ -4,7 +4,7 @@
         <title>Glean Developer Changelog</title>
         <link>https://developers.glean.com</link>
         <description>Updates and changes to the Glean Developer Platform</description>
-        <lastBuildDate>Wed, 25 Nov 2026 00:00:00 GMT</lastBuildDate>
+        <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>Glean Developer Site</generator>
         <language>en</language>
@@ -14,6 +14,39 @@
             <link>https://developers.glean.com</link>
         </image>
         <copyright>Copyright © 2026 Glean</copyright>
+        <item>
+            <title><![CDATA[Published OpenAPI specs mark lifecycle stages with x-glean-release]]></title>
+            <link>https://developers.glean.com/changelog#openapi-specs-use-x-glean-release</link>
+            <guid isPermaLink="false">2026-11-30-openapi-specs-use-x-glean-release</guid>
+            <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[<p>The published OpenAPI specs now mark each operation&#39;s lifecycle stage with the <code>x-glean-release</code> extension. The <code>x-glean-experimental</code> and <code>x-glean-deprecated</code> extensions are gone. This only affects tools that parse the specs. API requests, responses, and the API clients do not change.</p>
+]]></description>
+            <content:encoded><![CDATA[<p>The published OpenAPI specs now mark each operation&#39;s lifecycle stage with the <code>x-glean-release</code> extension. The <code>x-glean-experimental</code> and <code>x-glean-deprecated</code> extensions are gone. This only affects tools that parse the specs. API requests, responses, and the API clients do not change.</p>
+<h2>What changed</h2>
+<ul>
+<li>Operations, parameters, and properties carry <code>x-glean-release</code> with a <code>stage</code> of <code>beta</code>, <code>ga</code>, or <code>deprecated</code>. It replaces <code>x-glean-experimental</code>, which marked beta operations, and <code>x-glean-deprecated</code>, which marked deprecations.</li>
+<li>A beta operation can also give an <code>introduced</code> date and a <code>docs</code> link. Calls to it still need the <code>X-Glean-Include-Experimental: true</code> header.</li>
+<li>A deprecated node gives its details under <code>deprecation</code>, with <code>message</code>, <code>introduced</code>, and <code>removal</code>. The standard <code>deprecated: true</code> flag is still set on deprecated nodes.</li>
+</ul>
+<pre><code class="language-yaml">x-glean-release:
+  stage: deprecated
+  deprecation:
+    message: Use POST /api/v2/new instead
+    introduced: &#39;2026-02-03&#39;
+    removal: &#39;2027-01-15&#39;
+</code></pre>
+<h2>What to do</h2>
+<p>If a script or tool reads <code>x-glean-experimental</code> or <code>x-glean-deprecated</code> from the specs, read <code>x-glean-release</code> instead. Treat an operation as beta when <code>stage</code> is <code>beta</code>, and as deprecated when <code>stage</code> is <code>deprecated</code>.</p>
+<h2>Documentation</h2>
+<ul>
+<li><a href="/beta/overview">Beta APIs</a></li>
+<li><a href="/deprecations/overview">Deprecations</a></li>
+</ul>
+]]></content:encoded>
+            <author>Glean</author>
+            <category>API</category>
+            <category>Breaking</category>
+        </item>
         <item>
             <title><![CDATA[api-client-typescript v0.21.0]]></title>
             <link>https://developers.glean.com/changelog#api-client-typescript-0-21-0</link>
