@@ -1,5 +1,5 @@
 // Set before initializing the SDK
-process.env.X_GLEAN_INCLUDE_EXPERIMENTAL = 'true';
+process.env.X_GLEAN_INCLUDE_BETA = 'true';
 
 import { Glean } from '@gleanwork/api-client';
 

@@ -39,18 +39,21 @@ Beta features may change in backwards-incompatible ways, or be removed entirely,
 
 ## Opting In
 
-Beta endpoints and fields are hidden by default. To use them, send the `X-Glean-Include-Experimental` request header set to `true`:
+Beta endpoints and fields are hidden by default. To use them, send the `X-Glean-Beta` request header set to `true`:
 
 ```http
-X-Glean-Include-Experimental: true
+X-Glean-Beta: true
 ```
 
 | Header | Value | Description |
 |--------|-------|-------------|
-| `X-Glean-Include-Experimental` | `true` | Enables beta API features that are not yet generally available. |
+| `X-Glean-Beta` | `true` | Enables beta API features that are not yet generally available. |
+| `X-Glean-Include-Experimental` | `true` | The original name of `X-Glean-Beta`. It is still accepted and means the same thing. |
+
+The value must be `true` (case-insensitive). Glean ignores any other value, so beta features stay hidden, and it sets the `X-Glean-Include-Experimental-Error` response header.
 
 :::note
-The header keeps its original `Experimental` name. It is the opt-in for every beta endpoint and field.
+`X-Glean-Include-Experimental` keeps working, so existing integrations don't need to change. Glean instances began accepting `X-Glean-Beta` in November 2026. If beta endpoints stay hidden when you send `X-Glean-Beta`, or a browser request fails its CORS preflight, your instance doesn't accept the new header yet. Send `X-Glean-Include-Experimental: true` instead.
 :::
 
 :::tip
@@ -63,23 +66,23 @@ Only send this header in development or testing environments while you evaluate 
 curl -X POST https://your-instance-be.glean.com/api/agents/search \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -H "X-Glean-Include-Experimental: true" \
+  -H "X-Glean-Beta: true" \
   -d '{ "name": "HR Policy Agent" }'
 ```
 
-Without the `X-Glean-Include-Experimental` header, beta endpoints and fields are not exposed, and your requests continue to run against stable API behavior only.
+Without the opt-in header, beta endpoints and fields are not exposed, and your requests continue to run against stable API behavior only.
 
 ---
 
 ## Using the SDKs
 
-Glean's official SDKs can set this header for you through a constructor option or an environment variable — no need to manage the raw header yourself.
+Glean's official SDKs can opt in for you through a constructor option or an environment variable — no need to manage the raw header yourself. The `includeBeta` option needs TypeScript SDK 0.21.0, or Python, Go, or Java SDK 0.18.0, or later.
 
 #### Using an Environment Variable
 
 ```typescript snippet=overview/snippet-02.ts
 // Set before initializing the SDK
-process.env.X_GLEAN_INCLUDE_EXPERIMENTAL = 'true';
+process.env.X_GLEAN_INCLUDE_BETA = 'true';
 
 import { Glean } from '@gleanwork/api-client';
 
@@ -93,22 +96,31 @@ const glean = new Glean({
 
 ```typescript snippet=overview/snippet-03.ts
 import { Glean } from '@gleanwork/api-client';
+import type { SDKOptions } from '@gleanwork/api-client';
+import type { XGleanOptions } from '@gleanwork/api-client/hooks/x-glean-options.js';
 
-const glean = new Glean({
+const opts = {
   apiToken: process.env['GLEAN_API_TOKEN'] ?? '',
   serverURL: 'https://your-instance-be.glean.com',
-  includeExperimental: true,
-});
+  includeBeta: true,
+} satisfies SDKOptions & XGleanOptions;
+
+const glean = new Glean(opts);
 ```
 
 ### Option Reference
 
-| Option | Environment Variable | Type | Description |
-|--------|----------------------|------|-------------|
-| `includeExperimental` | `X_GLEAN_INCLUDE_EXPERIMENTAL` | `boolean` | When `true`, sends `X-Glean-Include-Experimental: true` to enable beta features. |
+| Language | Option | Environment Variable | Description |
+|----------|--------|----------------------|-------------|
+| TypeScript | `includeBeta` | `X_GLEAN_INCLUDE_BETA` | When `true`, enables beta features. |
+| Python | `include_beta` | `X_GLEAN_INCLUDE_BETA` | When `True`, enables beta features. |
+| Go | `WithIncludeBeta` | `X_GLEAN_INCLUDE_BETA` | When `true`, enables beta features. |
+| Java | `includeBeta` | `X_GLEAN_INCLUDE_BETA` | When `true`, enables beta features. |
+
+The older `includeExperimental` option (`include_experimental` in Python, `WithIncludeExperimental` in Go) and its `X_GLEAN_INCLUDE_EXPERIMENTAL` environment variable still work. Either option enables beta features.
 
 :::note
-Environment variables take precedence over SDK constructor options when both are set.
+Environment variables take precedence over SDK constructor options when both are set. The SDKs still send `X-Glean-Include-Experimental: true`, which every Glean instance accepts.
 :::
 
 For language-specific details, see the "Experimental Features and Deprecation Testing" section in your SDK's documentation:
@@ -120,13 +132,24 @@ For language-specific details, see the "Experimental Features and Deprecation Te
 
 ---
 
+## Release Stages
+
+Every endpoint, field, and parameter in the Glean API is at one of four release stages. The API reference labels each endpoint with its stage, and the published OpenAPI specs record it in the `x-glean-release` extension.
+
+| Stage | What it means for you |
+|-------|-----------------------|
+| `unreleased` | Still in development. It isn't in these docs, the published OpenAPI specs, or the SDKs, and you shouldn't call it. |
+| `beta` | Available when you opt in with `X-Glean-Beta: true`. It may change or be removed without notice, and it isn't covered by the [deprecation policy](/deprecations/overview). |
+| `ga` | Generally available. It works without the opt-in header, changes only in backwards-compatible ways, and is covered by the [deprecation policy](/deprecations/overview). |
+| `deprecated` | Still works, but it is scheduled for removal. Its reference page gives the removal date and, where there is one, the replacement. See [Deprecations](/deprecations/overview). |
+
 ## From Beta to Generally Available
 
 Beta features follow a simple lifecycle:
 
 <Steps titleSize="h3">
   <Step title="Beta">
-    The feature is available behind the `X-Glean-Include-Experimental` opt-in. It may change or be removed at any time as we iterate.
+    The feature is available behind the `X-Glean-Beta` opt-in. It may change or be removed at any time as we iterate.
   </Step>
   <Step title="Feedback & Iteration">
     We refine the feature based on real usage and your feedback. Shapes, fields, and behavior may still change during this phase.
