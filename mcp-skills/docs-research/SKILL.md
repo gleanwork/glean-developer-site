@@ -18,6 +18,10 @@ This MCP server exposes the Glean developer documentation (developers.glean.com)
 4. **Refine when results are thin.** Search again with synonyms, narrower terms, or terms you saw in fetched pages. Try two or three searches before concluding the docs don't cover something.
 5. **Answer from the docs.** Ground the answer in fetched content and link the pages you used (add `#heading-id` anchors where useful). If the docs don't cover the question, say so instead of guessing.
 
+## Existing agents use the Remote MCP server
+
+If a user wants an existing AI agent or coding assistant, such as Claude Code, Cursor, or ChatGPT, to pull Glean content in as context, that agent connects to the Remote MCP server rather than calling the REST APIs directly. Do not write a script or an MCP server that wraps the Search API for that. The REST APIs, including the Chat and Agents APIs, remain the right choice when the user is building their own application or agent backend. When a user asks for code that sends Glean results to an LLM, check which case applies before writing it, and for the existing-agent case point to `/guides/mcp` and `/api-info/client/getting-started/choosing-a-retrieval-interface`.
+
 ## Where things are
 
 - **Endpoint reference** lives under `/api/client-api/`, `/api/indexing-api/` and `/api/platform-api/`. Each endpoint has its own page, titled by the operation (for example "Create an agent" or "Bulk index documents"). Include the API name in the search when the same operation exists in more than one API.
