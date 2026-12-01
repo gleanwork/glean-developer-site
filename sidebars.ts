@@ -923,6 +923,32 @@ const baseSidebars: SidebarsConfig = {
             },
             {
               type: 'category',
+              label: 'Models',
+
+              description:
+                'List the models configured for you, and which Platform endpoints accept each one.',
+
+              customProps: {
+                icon: 'auto-model',
+                iconSet: 'glean',
+              },
+
+              link: {
+                type: 'doc',
+                id: 'api/platform-api/models-overview',
+              },
+
+              items: [
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-models-list',
+                  label: 'List models',
+                  className: 'api-method get',
+                },
+              ],
+            },
+            {
+              type: 'category',
               label: 'Skills',
               description:
                 'Discover, validate, import, synchronize, and manage skills through the Platform API.',
@@ -1253,6 +1279,32 @@ const baseSidebars: SidebarsConfig = {
               customProps: {
                 tagGroup: 'Account',
               },
+            },
+            {
+              type: 'category',
+              label: 'Auth tokens',
+
+              description:
+                'Create short-lived tokens for anonymous search from the browser, such as with the Web SDK.',
+
+              customProps: {
+                icon: 'shield-check',
+                iconSet: 'glean',
+              },
+
+              link: {
+                type: 'doc',
+                id: 'api/platform-api/auth-tokens-overview',
+              },
+
+              items: [
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-anonymous-auth-tokens-create',
+                  label: 'Create an anonymous auth token',
+                  className: 'api-method post',
+                },
+              ],
             },
             {
               type: 'category',
@@ -1806,6 +1858,12 @@ const baseSidebars: SidebarsConfig = {
                   type: 'doc',
                   id: 'api/client-api/chat/get-chat-file',
                   label: 'Download a chat file',
+                  className: 'api-method get',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/client-api/chat/get-image',
+                  label: 'Download a document image',
                   className: 'api-method get',
                 },
               ],

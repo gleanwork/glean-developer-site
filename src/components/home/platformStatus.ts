@@ -32,6 +32,7 @@ export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
   { label: 'Search', docPrefixes: ['platform-search'] },
   { label: 'Documents', docPrefixes: ['platform-documents'] },
   { label: 'Chat', docPrefixes: ['platform-chat'] },
+  { label: 'Models', docPrefixes: ['platform-models'] },
   { label: 'Agents', docPrefixes: ['platform-agents'] },
   { label: 'Skills', docPrefixes: ['platform-skills'] },
   {
@@ -44,6 +45,7 @@ export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
   },
   { label: 'Users', docPrefixes: ['platform-users'] },
   { label: 'Departments', docPrefixes: ['platform-departments'] },
+  { label: 'Auth tokens', docPrefixes: ['platform-anonymous-auth-tokens'] },
   {
     label: 'Admin',
     docPrefixes: [
