@@ -925,6 +925,19 @@ const baseSidebars: SidebarsConfig = {
               type: 'category',
               label: 'Models',
 
+              description:
+                'List the models configured for you, and which Platform endpoints accept each one.',
+
+              customProps: {
+                icon: 'auto-model',
+                iconSet: 'glean',
+              },
+
+              link: {
+                type: 'doc',
+                id: 'api/platform-api/models-overview',
+              },
+
               items: [
                 {
                   type: 'doc',
@@ -1270,6 +1283,19 @@ const baseSidebars: SidebarsConfig = {
             {
               type: 'category',
               label: 'Auth tokens',
+
+              description:
+                'Create short-lived tokens for anonymous search from the browser, such as with the Web SDK.',
+
+              customProps: {
+                icon: 'shield-check',
+                iconSet: 'glean',
+              },
+
+              link: {
+                type: 'doc',
+                id: 'api/platform-api/auth-tokens-overview',
+              },
 
               items: [
                 {

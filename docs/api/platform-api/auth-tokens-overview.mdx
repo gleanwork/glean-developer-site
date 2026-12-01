@@ -1,0 +1,36 @@
+---
+title: Auth Tokens API Overview
+---
+
+import ApiOverview from '@site/src/components/ApiOverview';
+
+# Auth Tokens API
+
+<ApiOverview
+  title="Auth Tokens API"
+  description="The Platform Auth Tokens API creates short-lived tokens for anonymous external search, so a browser can search without a Glean user."
+  apiFamily="auth-tokens"
+  apiType="platform-api"
+  useCases={[
+    {
+      title: 'Anonymous Search',
+      description:
+        'Give the Web SDK, or another browser client, a token for anonymous external search.',
+      icon: 'Globe',
+    },
+    {
+      title: 'Short-Lived Browser Tokens',
+      description:
+        'Create tokens on your backend and pass them to the browser. Each token acts as no user and expires at its expires_at time.',
+      icon: 'Clock',
+    },
+  ]}
+/>
+
+Call this endpoint from your backend, never from the browser. It needs an API token that has anonymous permissions and the `anonymous_auth_tokens:write` scope. Any other caller gets a 403, and so does a deployment where anonymous external search is off.
+
+To pass the token to the Web SDK, see [token-based authentication](/libraries/web-sdk/authentication/overview#token-based-authentication).
+
+This endpoint is in [beta](/beta/overview). Send `X-Glean-Include-Experimental: true` on each request, or it is not exposed.
+
+For error responses, see [Platform API Errors](/errors) for the shared ProblemDetail code reference and remediation guidance.
