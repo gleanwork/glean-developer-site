@@ -923,6 +923,19 @@ const baseSidebars: SidebarsConfig = {
             },
             {
               type: 'category',
+              label: 'Models',
+
+              items: [
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-models-list',
+                  label: 'List models',
+                  className: 'api-method get',
+                },
+              ],
+            },
+            {
+              type: 'category',
               label: 'Skills',
               description:
                 'Discover, validate, import, synchronize, and manage skills through the Platform API.',
@@ -1253,6 +1266,19 @@ const baseSidebars: SidebarsConfig = {
               customProps: {
                 tagGroup: 'Account',
               },
+            },
+            {
+              type: 'category',
+              label: 'Auth tokens',
+
+              items: [
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-anonymous-auth-tokens-create',
+                  label: 'Create an anonymous auth token',
+                  className: 'api-method post',
+                },
+              ],
             },
             {
               type: 'category',
@@ -1806,6 +1832,12 @@ const baseSidebars: SidebarsConfig = {
                   type: 'doc',
                   id: 'api/client-api/chat/get-chat-file',
                   label: 'Download a chat file',
+                  className: 'api-method get',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/client-api/chat/get-image',
+                  label: 'Download a document image',
                   className: 'api-method get',
                 },
               ],

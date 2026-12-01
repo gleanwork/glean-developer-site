@@ -2,11 +2,11 @@ openapi: 3.0.0
 info:
   version: 0.9.0
   title: Glean API - Chat
-  x-source-commit-sha: 56cb6e4b5aae572cdbfc452ac4a4312af6a748f9
+  x-source-commit-sha: 31ad03140234f66424854f64d0106442914e8fae
   description: API endpoints for Chat
   x-logo:
     url: https://app.glean.com/images/glean-text2.svg
-  x-open-api-commit-sha: e3f8572d0d5ab1f48136241fd01689cc6cf84dd6
+  x-open-api-commit-sha: f55eff25e144e29e05f049264bcf2db6777b91d3
   x-speakeasy-name: Glean API
 servers:
   - url: '{serverUrl}'
@@ -1200,6 +1200,108 @@ paths:
 
                     GetChatFileResponse res = sdk.client().chat().retrieveFile()
                             .fileId("<id>")
+                            .call();
+
+                    if (res.responseStream().isPresent()) {
+                        // handle response
+                    }
+                }
+            }
+  /rest/api/v1/images:
+    get:
+      tags:
+        - Chat
+      summary: Download a document image
+      description: |
+        Download an image from an indexed document, such as an image linked in a chat response. Chat responses link these images as `/api/v1/images?key=<key>`; pass the same key here. Returns the image bytes with a Content-Type header matching the image format. Only document images are supported, and the caller must have access to the source document.
+      operationId: getImage
+      x-visibility: Public
+      x-glean-release:
+        stage: ga
+      parameters:
+        - name: key
+          in: query
+          required: true
+          description: Image key from the image URL in a chat response.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Image content.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Key missing or invalid, or not a document image.
+        '401':
+          description: Missing or invalid API token.
+        '403':
+          description: Caller does not have access to the source document.
+        '404':
+          description: Image not found.
+        '500':
+          description: Internal server error.
+      security:
+        - APIToken: []
+      x-speakeasy-name-override: retrieveImage
+      x-speakeasy-group: client.chat
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.chat.retrieve_image(key="<key>")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.chat.retrieveImage("<key>");
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Chat.RetrieveImage(ctx, \"<key>\")\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.ResponseStream != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.GetImageResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    GetImageResponse res = sdk.client().chat().retrieveImage()
+                            .key("<key>")
                             .call();
 
                     if (res.responseStream().isPresent()) {
