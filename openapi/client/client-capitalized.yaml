@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   version: 0.9.0
   title: Glean API
-  x-source-commit-sha: c219369a970438e132540dcda53328565db0639d
+  x-source-commit-sha: c546ef200317229205f9897806305b394e2fbaf6
   description: |
     # Introduction
     In addition to the data sources that Glean has built-in support for, Glean also provides a REST API that enables customers to put arbitrary content in the search index. This is useful, for example, for doing permissions-aware search over content in internal tools that reside on-prem as well as for searching over applications that Glean does not currently support first class. In addition these APIs allow the customer to push organization data (people info, organization structure etc) into Glean.
@@ -22,7 +22,7 @@ info:
     These API clients provide type-safe, idiomatic interfaces for working with Glean IndexingAPIs in your language of choice.
   x-logo:
     url: https://app.glean.com/images/glean-text2.svg
-  x-open-api-commit-sha: daae685733d579442e3b9475f752a3ad73cd0212
+  x-open-api-commit-sha: 5e77d5ae65eb3d63beaf0e7897685b3e68378229
   x-speakeasy-name: Glean API
 servers:
   - url: '{serverUrl}'
@@ -161093,6 +161093,140 @@ paths:
                     // handle response
                 }
             }
+  /rest/api/v1/agents/guardrails/violations/exports:
+    post:
+      operationId: createguardrailsviolationsexport
+      summary: Creates guardrails violations export
+      description: |
+        Creates a new guardrails violations export job. Returns immediately with status PENDING; poll GET /agents/guardrails/violations/exports/{id} until the job reaches a terminal state, then download the file.
+      tags:
+        - Governance
+      security:
+        - APIToken: []
+      requestBody:
+        content:
+          application/json; charset=UTF-8:
+            schema:
+              $ref: '#/components/schemas/ExportGuardrailsViolationsRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuardrailsViolationsExport'
+        '400':
+          description: Invalid request (e.g. unknown filter field, invalid date range, missing file name).
+        '403':
+          description: Permissions error
+        '409':
+          description: |
+            Another export is already PENDING or IN_PROGRESS. Run one export at a time and wait for the active export to complete before creating a new one. The check is best-effort, so near-simultaneous create requests may both be accepted.
+        '500':
+          description: Internal error
+      x-visibility: Public
+      x-glean-release:
+        stage: ga
+      x-speakeasy-group: client.agents.guardrails.violations
+      x-speakeasy-name-override: create
+    get:
+      operationId: listguardrailsviolationsexports
+      summary: Lists guardrails violations exports
+      description: Lists all guardrails violations exports ordered by start time descending.
+      tags:
+        - Governance
+      security:
+        - APIToken: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListGuardrailsViolationsExportsResponse'
+        '403':
+          description: Permissions error
+        '500':
+          description: Internal error
+      x-visibility: Public
+      x-glean-release:
+        stage: ga
+      x-speakeasy-group: client.agents.guardrails.violations
+      x-speakeasy-name-override: list
+  /rest/api/v1/agents/guardrails/violations/exports/{id}:
+    get:
+      operationId: getguardrailsviolationsexport
+      summary: Gets guardrails violations export
+      description: Gets export metadata and polls the job status.
+      tags:
+        - Governance
+      security:
+        - APIToken: []
+      parameters:
+        - name: id
+          in: path
+          description: The ID of the export to fetch.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuardrailsViolationsExport'
+        '403':
+          description: Permissions error
+        '404':
+          description: Export not found
+        '500':
+          description: Internal error
+      x-visibility: Public
+      x-glean-release:
+        stage: ga
+      x-speakeasy-group: client.agents.guardrails.violations
+      x-speakeasy-name-override: retrieve
+  /rest/api/v1/agents/guardrails/violations/exports/{id}/download:
+    get:
+      operationId: downloadguardrailsviolationsexport
+      summary: Downloads guardrails violations export
+      description: Downloads the completed export file as an NDJSON stream (one violation per line).
+      tags:
+        - Governance
+      security:
+        - APIToken: []
+      parameters:
+        - name: id
+          in: path
+          description: The ID of the export to download.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: NDJSON export file.
+          content:
+            application/x-ndjson:
+              schema:
+                type: string
+                description: NDJSON stream of exported guardrails violations, one JSON object per line.
+        '403':
+          description: Permissions error
+        '404':
+          description: Export not found
+        '409':
+          description: Export job is in a terminal FAILED state — no file was generated.
+        '412':
+          description: Export not ready for download (status is PENDING or IN_PROGRESS).
+        '500':
+          description: Internal error
+      x-visibility: Public
+      x-glean-release:
+        stage: ga
+      x-speakeasy-group: client.agents.guardrails.violations
+      x-speakeasy-name-override: download
   /rest/api/v1/configure/datasources/{datasourceId}/instances/{instanceId}:
     get:
       operationId: getDatasourceInstanceConfiguration
@@ -162544,16 +162678,16 @@ components:
           properties:
             url:
               type: string
-              x-discriminator: true
               description: The URL of the document.
+              x-discriminator: true
         - type: object
           required:
             - id
           properties:
             id:
               type: string
-              x-discriminator: true
               description: The ID of the document.
+              x-discriminator: true
         - type: object
           required:
             - contentId
@@ -162570,8 +162704,8 @@ components:
               description: The type of the user generated content (UGC datasource).
             contentId:
               type: integer
-              x-discriminator: true
               description: The numeric id for user generated content. Used for ANNOUNCEMENTS, ANSWERS, COLLECTIONS, SHORTCUTS.
+              x-discriminator: true
             docType:
               type: string
               description: The specific type of the user generated content type.
@@ -162592,8 +162726,8 @@ components:
               description: The type of the user generated content (UGC datasource).
             ugcId:
               type: string
-              x-discriminator: true
               description: The string id for user generated content. Used for CHATS.
+              x-discriminator: true
             docType:
               type: string
               description: The specific type of the user generated content type.
@@ -163117,27 +163251,27 @@ components:
               description: Link to a team page on the internet or your company's intranet
             members:
               type: array
-              description: The members on this team
               items:
                 $ref: '#/components/schemas/PersonToTeamRelationship'
+              description: The members on this team
             memberCount:
               type: integer
               description: Number of members on this team (recursive; includes all individuals that belong to this team, and all individuals that belong to a subteam within this team)
             emails:
               type: array
-              description: The emails for this team
               items:
                 $ref: '#/components/schemas/TeamEmail'
+              description: The emails for this team
             customFields:
               type: array
-              description: Customizable fields for additional team information.
               items:
                 $ref: '#/components/schemas/CustomFieldData'
+              description: Customizable fields for additional team information.
             datasourceProfiles:
               type: array
-              description: The datasource profiles of the team
               items:
                 $ref: '#/components/schemas/DatasourceProfile'
+              description: The datasource profiles of the team
             datasource:
               type: string
               description: the data source of the team, e.g. GDRIVE
@@ -163150,12 +163284,12 @@ components:
               description: when this team was last updated.
             status:
               type: string
-              description: whether this team is fully processed or there are still unprocessed operations that'll affect it
-              default: PROCESSED
               enum:
                 - PROCESSED
                 - QUEUED_FOR_CREATION
                 - QUEUED_FOR_DELETION
+              description: whether this team is fully processed or there are still unprocessed operations that'll affect it
+              default: PROCESSED
             canBeDeleted:
               type: boolean
               description: can this team be deleted. Some manually ingested teams like GCS_CSV or PUSH_API cannot
@@ -163246,9 +163380,9 @@ components:
               $ref: '#/components/schemas/CustomEntityMetadata'
             roles:
               type: array
-              description: A list of user roles for the custom entity explicitly granted by the owner.
               items:
                 $ref: '#/components/schemas/UserRoleSpecification'
+              description: A list of user roles for the custom entity explicitly granted by the owner.
     AnswerId:
       properties:
         id:
@@ -163637,9 +163771,9 @@ components:
               description: Title for the Go Link
             roles:
               type: array
-              description: A list of user roles for the Go Link.
               items:
                 $ref: '#/components/schemas/UserRoleSpecification'
+              description: A list of user roles for the Go Link.
             favoriteInfo:
               $ref: '#/components/schemas/FavoriteInfo'
     Collection:
@@ -163691,9 +163825,9 @@ components:
               description: The children Collections of this Collection.
             roles:
               type: array
-              description: A list of user roles for the Collection.
               items:
                 $ref: '#/components/schemas/UserRoleSpecification'
+              description: A list of user roles for the Collection.
             favoriteInfo:
               $ref: '#/components/schemas/FavoriteInfo'
     CollectionItem:
@@ -163816,9 +163950,9 @@ components:
               $ref: '#/components/schemas/Verification'
             collections:
               type: array
-              description: The collections to which the answer belongs.
               items:
                 $ref: '#/components/schemas/Collection'
+              description: The collections to which the answer belongs.
             documentCategory:
               type: string
               description: The document's document_category(.proto).
@@ -163918,9 +164052,9 @@ components:
               description: The full body text of the result if not already contained in the snippets. Only populated for conversation results (e.g. results from a messaging app such as Slack).
             fullTextList:
               type: array
-              description: The full body text of the result if not already contained in the snippets; each item in the array represents a separate line in the original text. Only populated for conversation results (e.g. results from a messaging app such as Slack).
               items:
                 type: string
+              description: The full body text of the result if not already contained in the snippets; each item in the array represents a separate line in the original text. Only populated for conversation results (e.g. results from a messaging app such as Slack).
             relatedResults:
               type: array
               items:
@@ -163928,27 +164062,27 @@ components:
               description: A list of results related to this search result. Eg. for conversation results it contains individual messages from the conversation document which will be shown on SERP.
             clusteredResults:
               type: array
-              description: A list of results that should be displayed as associated with this result.
               items:
                 $ref: '#/components/schemas/SearchResult'
+              description: A list of results that should be displayed as associated with this result.
             allClusteredResults:
               type: array
-              description: A list of results that should be displayed as associated with this result.
               items:
                 $ref: '#/components/schemas/ClusterGroup'
+              description: A list of results that should be displayed as associated with this result.
             attachmentCount:
               type: integer
               description: The total number of attachments.
             attachments:
               type: array
-              description: A (potentially partial) list of results representing documents attached to the main result document.
               items:
                 $ref: '#/components/schemas/SearchResult'
+              description: A (potentially partial) list of results representing documents attached to the main result document.
             backlinkResults:
               type: array
-              description: A list of results that should be displayed as backlinks of this result in reverse chronological order.
               items:
                 $ref: '#/components/schemas/SearchResult'
+              description: A list of results that should be displayed as backlinks of this result in reverse chronological order.
             clusterType:
               $ref: '#/components/schemas/ClusterTypeEnum'
             mustIncludeSuggestions:
@@ -163962,9 +164096,9 @@ components:
               description: Additional context for the relationship between the result and the document it's attached to.
             pins:
               type: array
-              description: A list of pins associated with this search result.
               items:
                 $ref: '#/components/schemas/PinDocument'
+              description: A list of pins associated with this search result.
       example:
         snippets:
           - snippet: snippet
@@ -164521,9 +164655,9 @@ components:
               description: The document which should be a pinned result.
             audienceFilters:
               type: array
-              description: Filters which restrict who should see the pinned document. Values are taken from the corresponding filters in people search.
               items:
                 $ref: '#/components/schemas/FacetFilter'
+              description: Filters which restrict who should see the pinned document. Values are taken from the corresponding filters in people search.
             attribution:
               $ref: '#/components/schemas/Person'
             updatedBy:
@@ -170980,6 +171114,130 @@ components:
           items:
             type: string
           description: List of field names to exclude from the export
+    AgentGuardrailsViolationFilters:
+      type: object
+      properties:
+        agentFilters:
+          type: array
+          items:
+            type: string
+        policyFilters:
+          type: array
+          items:
+            type: string
+        actionFilters:
+          type: array
+          items:
+            type: string
+        sourceFilters:
+          type: array
+          items:
+            type: string
+        userFilters:
+          type: array
+          items:
+            type: string
+        statusFilters:
+          type: array
+          items:
+            type: string
+        severityFilters:
+          type: array
+          items:
+            type: string
+        assigneeFilters:
+          type: array
+          items:
+            type: string
+        fabricOauthClientFilters:
+          type: array
+          items:
+            type: string
+          description: |
+            OAuth client IDs of the LLM Fabric callers to filter on. Matches on the stable `client_id`; the corresponding `client_name` is display-only. Include the `Others` option id to also match violations with no OAuth client, such as requests authenticated with a personal or API token.
+        fabricClientAppFilters:
+          type: array
+          items:
+            type: string
+          description: |
+            LLM Fabric client apps (e.g. Cursor, Claude Code) to filter on. Include the `Others` option id to also match violations with no detected app.
+        timeFilter:
+          type: object
+          properties:
+            from:
+              type: string
+              format: date-time
+              description: Start timestamp
+            to:
+              type: string
+              format: date-time
+              description: End timestamp
+      description: |
+        Filter criteria for guardrails violations. Each category accepts a list of string IDs. Unknown filter fields are rejected with HTTP 400.
+    GuardrailsViolationsExport:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the export job.
+        fileName:
+          type: string
+          description: |
+            Name of the export, as supplied at creation, without any extension. The `.jsonl` extension is appended only to the download file name, not to this stored value.
+        status:
+          type: string
+          enum:
+            - PENDING
+            - IN_PROGRESS
+            - COMPLETED
+            - FAILED
+          description: Current lifecycle state of the export job.
+        startTime:
+          type: string
+          format: date-time
+          description: Timestamp when the export job was created.
+        endTime:
+          type: string
+          format: date-time
+          description: |
+            Timestamp when the export reached a terminal state (COMPLETED or FAILED). Null while the job is still PENDING or IN_PROGRESS.
+        sizeBytes:
+          type: integer
+          format: int64
+          description: Size of the exported file in bytes. Populated only after a successful upload.
+        createdBy:
+          $ref: '#/components/schemas/Person'
+          description: Sparse person object for the caller who initiated the export.
+        filters:
+          $ref: '#/components/schemas/AgentGuardrailsViolationFilters'
+    ListGuardrailsViolationsExportsResponse:
+      type: object
+      properties:
+        exports:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardrailsViolationsExport'
+          description: List of export jobs ordered by startTime descending.
+    ExportGuardrailsViolationsRequest:
+      type: object
+      properties:
+        filters:
+          $ref: '#/components/schemas/AgentGuardrailsViolationFilters'
+        fileName:
+          type: string
+          description: |
+            Name for the export, without the `.jsonl` extension. Stored as-is; the `.jsonl` extension is appended only to the download file name at download time.
+        includeFields:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: |
+            Names of fields to write to each NDJSON row. Omit to export every available field; pass an explicit list to narrow the output. An empty list is rejected with HTTP 400.
+      required:
+        - fileName
+      description: |
+        Request body to initiate a guardrails violations export. Uses the same filter criteria as the guardrails violations list. Omit filters to export all violations.
     ConfigurationValue:
       type: object
       properties:
