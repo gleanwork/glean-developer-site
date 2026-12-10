@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   version: 0.9.0
   title: Glean API
-  x-source-commit-sha: 31ad03140234f66424854f64d0106442914e8fae
+  x-source-commit-sha: c219369a970438e132540dcda53328565db0639d
   description: |
     # Introduction
     In addition to the data sources that Glean has built-in support for, Glean also provides a REST API that enables customers to put arbitrary content in the search index. This is useful, for example, for doing permissions-aware search over content in internal tools that reside on-prem as well as for searching over applications that Glean does not currently support first class. In addition these APIs allow the customer to push organization data (people info, organization structure etc) into Glean.
@@ -22,7 +22,7 @@ info:
     These API clients provide type-safe, idiomatic interfaces for working with Glean IndexingAPIs in your language of choice.
   x-logo:
     url: https://app.glean.com/images/glean-text2.svg
-  x-open-api-commit-sha: f55eff25e144e29e05f049264bcf2db6777b91d3
+  x-open-api-commit-sha: daae685733d579442e3b9475f752a3ad73cd0212
   x-speakeasy-name: Glean API
 servers:
   - url: '{serverUrl}'
@@ -140633,7 +140633,7 @@ paths:
       tags:
         - Chat
       summary: Retrieves a Chat
-      description: Retrieves the chat history between Glean Assistant and the user for a given Chat. Omit pagination fields to return the full message history (existing behavior). Use last alone for the latest page, last with before for older messages, or first with after for newer messages. Each page is chronological and includes pagination cursors and page flags.
+      description: Retrieves the chat history between Glean Assistant and the user for a given Chat.
       operationId: getchat
       x-visibility: Public
       x-glean-release:
@@ -140657,7 +140657,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/GetChatResponse'
         '400':
-          description: Invalid request, page size, or cursor
+          description: Invalid request
         '401':
           description: Not Authorized
         '403':
@@ -161980,8 +161980,10 @@ components:
             - EXPERT_DETECTION
             - FEED
             - GENERATED_Q_AND_A
+            - GERALD
             - INLINE_MENU
             - NATIVE_RESULT
+            - NEED_TO_KNOW
             - PRISM
             - Q_AND_A
             - RELATED_QUESTIONS
@@ -162184,6 +162186,7 @@ components:
             - SUMMARY
             - GENERAL
             - PRISM
+            - GERALD
             - PROMPTS
         trackingTokens:
           type: array
@@ -165139,9 +165142,11 @@ components:
         createTime:
           type: string
           format: date-time
+          x-go-omit-zero: true
         updateTime:
           type: string
           format: date-time
+          x-go-omit-zero: true
         author:
           $ref: '#/components/schemas/Person'
         owner:
@@ -166130,6 +166135,60 @@ components:
             serverToolResponse:
               description: response corresponding to the server tool request.
               $ref: '#/components/schemas/ServerToolResponse'
+    ChatMessageType:
+      type: string
+      default: CONTENT
+      x-include-enum-class-prefix: true
+      description: Semantic type of a chat message.
+      x-enumDescriptions:
+        UPDATE: An intermediate state message for progress updates.
+        CONTENT: A user query or response message.
+        CONTEXT: A message providing context in addition to the user query.
+        CONTROL: Control signal for message streaming.
+        CONTROL_START: Control signal indicating the start of a message stream.
+        CONTROL_FINISH: Control signal indicating the end of a message stream.
+        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
+        CONTROL_RETRY: Indicates the message streaming needed to be retried.
+        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
+        DEBUG: A debug message. Strictly used internally.
+        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
+        ERROR: A message that describes an error while processing the request.
+        HEADING: A heading message used to distinguish different sections of the holistic response.
+        WARNING: A warning message to be shown to the user.
+        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
+      enum:
+        - UPDATE
+        - CONTENT
+        - CONTEXT
+        - CONTROL
+        - CONTROL_START
+        - CONTROL_FINISH
+        - CONTROL_CANCEL
+        - CONTROL_RETRY
+        - CONTROL_UNKNOWN
+        - DEBUG
+        - DEBUG_EXTERNAL
+        - ERROR
+        - HEADING
+        - WARNING
+        - SERVER_TOOL
+      x-speakeasy-enum-descriptions:
+        UPDATE: An intermediate state message for progress updates.
+        CONTENT: A user query or response message.
+        CONTEXT: A message providing context in addition to the user query.
+        CONTROL: Control signal for message streaming.
+        CONTROL_START: Control signal indicating the start of a message stream.
+        CONTROL_FINISH: Control signal indicating the end of a message stream.
+        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
+        CONTROL_RETRY: Indicates the message streaming needed to be retried.
+        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
+        DEBUG: A debug message. Strictly used internally.
+        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
+        ERROR: A message that describes an error while processing the request.
+        HEADING: A heading message used to distinguish different sections of the holistic response.
+        WARNING: A warning message to be shown to the user.
+        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
+      x-speakeasy-name-override: MessageType
     ChatMessage:
       description: A message that is rendered as one coherent unit with one given sender.
       properties:
@@ -166174,57 +166233,9 @@ components:
           type: string
           description: Opaque tracking token generated server-side.
         messageType:
-          type: string
-          default: CONTENT
+          $ref: '#/components/schemas/ChatMessageType'
           description: Semantically groups content of a certain type. It can be used for purposes such as differential UI treatment. USER authored messages should be of type CONTENT and do not need `messageType` specified.
-          x-enumDescriptions:
-            UPDATE: An intermediate state message for progress updates.
-            CONTENT: A user query or response message.
-            CONTEXT: A message providing context in addition to the user query.
-            CONTROL: Control signal for message streaming.
-            CONTROL_START: Control signal indicating the start of a message stream.
-            CONTROL_FINISH: Control signal indicating the end of a message stream.
-            CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
-            CONTROL_RETRY: Indicates the message streaming needed to be retried.
-            CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
-            DEBUG: A debug message. Strictly used internally.
-            DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
-            ERROR: A message that describes an error while processing the request.
-            HEADING: A heading message used to distinguish different sections of the holistic response.
-            WARNING: A warning message to be shown to the user.
-            SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
-          enum:
-            - UPDATE
-            - CONTENT
-            - CONTEXT
-            - CONTROL
-            - CONTROL_START
-            - CONTROL_FINISH
-            - CONTROL_CANCEL
-            - CONTROL_RETRY
-            - CONTROL_UNKNOWN
-            - DEBUG
-            - DEBUG_EXTERNAL
-            - ERROR
-            - HEADING
-            - WARNING
-            - SERVER_TOOL
-          x-speakeasy-enum-descriptions:
-            UPDATE: An intermediate state message for progress updates.
-            CONTENT: A user query or response message.
-            CONTEXT: A message providing context in addition to the user query.
-            CONTROL: Control signal for message streaming.
-            CONTROL_START: Control signal indicating the start of a message stream.
-            CONTROL_FINISH: Control signal indicating the end of a message stream.
-            CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
-            CONTROL_RETRY: Indicates the message streaming needed to be retried.
-            CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
-            DEBUG: A debug message. Strictly used internally.
-            DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
-            ERROR: A message that describes an error while processing the request.
-            HEADING: A heading message used to distinguish different sections of the holistic response.
-            WARNING: A warning message to be shown to the user.
-            SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
+          x-speakeasy-name-override: messageType
         hasMoreFragments:
           deprecated: true
           type: boolean
@@ -166325,25 +166336,10 @@ components:
     GetChatRequest:
       required:
         - id
-      description: 'Retrieves a Chat. Omit pagination fields to return the full message history. When paginating, messages are returned in chronological order. Allowed combinations: last alone (latest page), last with before (older messages), first alone (earliest page), or first with after (newer messages). first and last are mutually exclusive; before and after are mutually exclusive; first cannot be combined with before; last cannot be combined with after.'
       properties:
         id:
           type: string
           description: The id of the Chat to be retrieved.
-        first:
-          type: integer
-          format: int32
-          description: Maximum number of messages to return from the start of the chat, or after the cursor when after is set. Pair with after for newer messages; alone returns the earliest messages. Mutually exclusive with last and before.
-        after:
-          type: string
-          description: An opaque message cursor from this chat. Returns messages strictly newer than this cursor. Pair with first. Mutually exclusive with before; cannot be combined with last.
-        last:
-          type: integer
-          format: int32
-          description: Maximum number of messages to return from the end of the chat, or before the cursor when before is set. Alone returns the latest messages; pair with before for older messages. Mutually exclusive with first and after.
-        before:
-          type: string
-          description: An opaque message cursor from this chat. Returns messages strictly older than this cursor. Pair with last. Mutually exclusive with after; cannot be combined with first.
     Chat:
       description: A historical representation of a series of chat messages a user had with Glean Assistant.
       allOf:
@@ -166367,31 +166363,10 @@ components:
         trackingToken:
           type: string
           description: An opaque token that represents this particular Chat. To be used for `/feedback` reporting.
-    GetChatPagination:
-      description: Pagination cursors and page flags for a getchat message page.
-      required:
-        - hasNextPage
-        - hasPreviousPage
-      properties:
-        startCursor:
-          type: string
-          description: Cursor of the first (oldest) returned message. Omitted for an empty page.
-        endCursor:
-          type: string
-          description: Cursor of the last (newest) returned message. Omitted for an empty page.
-        hasNextPage:
-          type: boolean
-          description: Whether visible messages exist after endCursor in chronological order.
-        hasPreviousPage:
-          type: boolean
-          description: Whether visible messages exist before startCursor in chronological order.
     GetChatResponse:
       properties:
         chatResult:
           $ref: '#/components/schemas/ChatResult'
-        pagination:
-          $ref: '#/components/schemas/GetChatPagination'
-          description: Always present. When the request omits pagination fields and the full message history is returned, hasNextPage and hasPreviousPage are both false and cursors may be omitted for an empty page.
     AccessRequestPermissionDeniedResponse:
       type: object
       required:
@@ -168875,6 +168850,7 @@ components:
               - PROJECT_FOCUS_BLOCK
               - PROJECT_NEXT_STEP
               - DEMO_CARD
+              - LOOKBACK
               - PERSONAL_AGENT_NUX
               - RESOLVE_MEETING_CONFLICT
               - FINDING_MEETING_ROOM
@@ -169373,6 +169349,7 @@ components:
             - PROJECT_FOCUS_BLOCK
             - PROJECT_NEXT_STEP
             - DEMO_CARD
+            - LOOKBACK
             - PERSONAL_AGENT_NUX
             - RESOLVE_MEETING_CONFLICT
             - FINDING_MEETING_ROOM
@@ -169479,6 +169456,7 @@ components:
             - PROJECT_FOCUS_BLOCK
             - PROJECT_NEXT_STEP
             - DEMO_CARD
+            - LOOKBACK
             - PERSONAL_AGENT_NUX
             - RESOLVE_MEETING_CONFLICT
             - FINDING_MEETING_ROOM
