@@ -2128,6 +2128,30 @@ const baseSidebars: SidebarsConfig = {
                   label: 'Lists findings exports',
                   className: 'api-method get',
                 },
+                {
+                  type: 'doc',
+                  id: 'api/client-api/governance/createguardrailsviolationsexport',
+                  label: 'Creates guardrails violations export',
+                  className: 'api-method post',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/client-api/governance/downloadguardrailsviolationsexport',
+                  label: 'Downloads guardrails violations export',
+                  className: 'api-method get',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/client-api/governance/getguardrailsviolationsexport',
+                  label: 'Gets guardrails violations export',
+                  className: 'api-method get',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/client-api/governance/listguardrailsviolationsexports',
+                  label: 'Lists guardrails violations exports',
+                  className: 'api-method get',
+                },
               ],
             },
             {

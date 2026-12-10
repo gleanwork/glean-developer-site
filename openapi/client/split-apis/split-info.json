@@ -486,8 +486,36 @@
       "description": "",
       "file": "governance-api.yaml",
       "configId": "governance",
-      "paths": 9,
+      "paths": 12,
       "endpoints": [
+        {
+          "method": "GET",
+          "path": "/rest/api/v1/agents/guardrails/violations/exports",
+          "summary": "Lists guardrails violations exports",
+          "description": "Lists all guardrails violations exports ordered by start time descending.",
+          "operationId": "listguardrailsviolationsexports"
+        },
+        {
+          "method": "POST",
+          "path": "/rest/api/v1/agents/guardrails/violations/exports",
+          "summary": "Creates guardrails violations export",
+          "description": "Creates a new guardrails violations export job. Returns immediately with status PENDING; poll GET /agents/guardrails/violations/exports/{id} until the job reaches a terminal state, then download the file.\n",
+          "operationId": "createguardrailsviolationsexport"
+        },
+        {
+          "method": "GET",
+          "path": "/rest/api/v1/agents/guardrails/violations/exports/{id}",
+          "summary": "Gets guardrails violations export",
+          "description": "Gets export metadata and polls the job status.",
+          "operationId": "getguardrailsviolationsexport"
+        },
+        {
+          "method": "GET",
+          "path": "/rest/api/v1/agents/guardrails/violations/exports/{id}/download",
+          "summary": "Downloads guardrails violations export",
+          "description": "Downloads the completed export file as an NDJSON stream (one violation per line).",
+          "operationId": "downloadguardrailsviolationsexport"
+        },
         {
           "method": "GET",
           "path": "/rest/api/v1/governance/data/findings/exports",
@@ -587,7 +615,7 @@
           "operationId": "setdocvisibility"
         }
       ],
-      "schemas": 42,
+      "schemas": 175,
       "fullyInlined": false,
       "circularReferencesFixed": true
     },
