@@ -872,6 +872,36 @@ const baseSidebars: SidebarsConfig = {
                   label: 'Update agent',
                   className: 'api-method patch',
                 },
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-agents-create-version',
+                  label: 'Create agent version',
+                  className: 'api-method post',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-agents-delete-version',
+                  label: 'Delete agent version',
+                  className: 'api-method delete',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-agents-get-version',
+                  label: 'Get agent version',
+                  className: 'api-method get',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-agents-list-runs',
+                  label: 'List agent runs',
+                  className: 'api-method get',
+                },
+                {
+                  type: 'doc',
+                  id: 'api/platform-api/platform-agents-list-versions',
+                  label: 'List agent versions',
+                  className: 'api-method get',
+                },
               ],
             },
             {
