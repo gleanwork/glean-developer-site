@@ -4,40 +4,46 @@ icon: 'git-branch'
 iconSet: 'feather'
 ---
 
+import AgentRetrievalRouting from '@site/docs/_partials/_agent-retrieval-routing.mdx';
+
 # Choose a retrieval interface
 
-Glean exposes enterprise knowledge through two main retrieval interfaces: **REST APIs** and the **Glean MCP server**. Choosing the right one depends on what you are building.
+<AgentRetrievalRouting />
 
-## Glean REST APIs
+Glean offers two ways to retrieve enterprise knowledge: the **Remote MCP server** and the **REST APIs**. The choice depends on whether you are connecting an existing agent or building your own application.
 
-The Glean REST APIs give you direct, programmatic access to Glean functionality. You control exactly what to query, when to query it, and how to handle the response. Use the REST APIs when you are building:
+- If you use an existing AI agent or coding assistant, such as Claude Code, Cursor, or ChatGPT, and want it to pull Glean content in as context, connect it to the Remote MCP server.
+- If you are building your own application or agent backend, use the REST APIs.
 
-- A custom search experience
+## Existing agents use the Remote MCP server
+
+The Remote MCP server exposes Glean as tools that an LLM can call. Each tool has a description the model reads to decide when and how to call it. The server includes tools for search, chat, document retrieval, code search, people lookup, and more. Glean maintains these tools, and an agent connected to the server gets Glean's improvements to them without changes on your side.
+
+Giving an existing agent the Search API instead, through a script or a custom MCP server that wraps it, is not a substitute. By default the Search API returns short snippets designed for a search results page, and it has no tool descriptions. The agent gets less context to work with and does not receive improvements to the MCP tools.
+
+To connect an agent, see [Remote MCP server](/guides/mcp).
+
+## Your own application uses the REST APIs
+
+The REST APIs give your code direct access to Glean. Your code decides what to query and when, and handles the structured response. Use the REST APIs when you are building:
+
+- A custom search UI
 - A backend pipeline that processes or aggregates Glean data
 - An integration that needs deterministic, structured results
+- Your own agent or chat application. See [Building agents with Glean](/guides/agents/overview) and the [Chat API](/api/platform-api/chat-overview).
 
-## Glean MCP server
+## Examples
 
-The Glean MCP server exposes Glean's capabilities as tools that an LLM can invoke. The model decides when to call a tool and what to send. The MCP server includes tools for search, chat, document retrieval, code search, people lookup, and more. Use MCP when you are building:
-
-- An LLM-based application or agent that needs to retrieve enterprise context
-- A chat experience backed by Glean's knowledge graph
-- Any integration where the LLM, not your code, drives retrieval
-
-## Example: retrieving context for an LLM
-
-A common mistake is calling the Search REST API from an LLM-based application. The Search API expects a deterministic query and returns structured results — it is not designed for the variable, rewritten queries an LLM produces.
-
-For LLM applications, use the MCP tools instead:
-
-| Goal | Use |
-| :--- | :--- |
-| Retrieve documents for an LLM to reason over | Glean MCP `search` tool — send the LLM-rewritten query |
-| Build an end-to-end chat experience | Glean MCP `chat` tool — send the original user query |
-| Build a custom search UI | Search REST API — send the user query directly |
+| Goal                                                    | Use                                                                       |
+| :------------------------------------------------------ | :------------------------------------------------------------------------ |
+| Let an existing agent retrieve documents to reason over | Remote MCP server `search` tool. The agent sends its rewritten query.     |
+| Let an existing agent get a grounded answer from Glean  | Remote MCP server `chat` tool. Send the original user query.              |
+| Build your own chat application                         | [Chat API](/api/platform-api/chat-overview)                               |
+| Build your own agent on Glean search                    | Search REST API. See [Direct API integration](/guides/agents/direct-api). |
+| Build a custom search UI                                | Search REST API. Send the user query directly.                            |
 
 :::info
 
-For a full list of available MCP tools, see the [MCP documentation](https://docs.glean.com/administration/platform/mcp/about).
+For setup and sign-in, see [Remote MCP server](/guides/mcp). For the full list of MCP tools, see the [MCP documentation](https://docs.glean.com/administration/platform/mcp/about).
 
 :::
