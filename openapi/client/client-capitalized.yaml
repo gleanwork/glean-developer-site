@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   version: 0.9.0
   title: Glean API
-  x-source-commit-sha: c546ef200317229205f9897806305b394e2fbaf6
+  x-source-commit-sha: c98627332a734a861dfa15b5fbc4354a9e0408da
   description: |
     # Introduction
     In addition to the data sources that Glean has built-in support for, Glean also provides a REST API that enables customers to put arbitrary content in the search index. This is useful, for example, for doing permissions-aware search over content in internal tools that reside on-prem as well as for searching over applications that Glean does not currently support first class. In addition these APIs allow the customer to push organization data (people info, organization structure etc) into Glean.
@@ -22,7 +22,7 @@ info:
     These API clients provide type-safe, idiomatic interfaces for working with Glean IndexingAPIs in your language of choice.
   x-logo:
     url: https://app.glean.com/images/glean-text2.svg
-  x-open-api-commit-sha: 5e77d5ae65eb3d63beaf0e7897685b3e68378229
+  x-open-api-commit-sha: dcf61a965ab547ef4e222989efc80066193790e8
   x-speakeasy-name: Glean API
 servers:
   - url: '{serverUrl}'
@@ -161130,6 +161130,75 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: create
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.create(file_name="example.file")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.create({
+                fileName: "example.file",
+              });
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"github.com/gleanwork/api-client-go/models/components\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.Create(ctx, components.ExportGuardrailsViolationsRequest{\n        FileName: \"example.file\",\n    })\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.GuardrailsViolationsExport != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.components.ExportGuardrailsViolationsRequest;
+            import com.glean.api_client.glean_api_client.models.operations.CreateguardrailsviolationsexportResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    ExportGuardrailsViolationsRequest req = ExportGuardrailsViolationsRequest.builder()
+                            .fileName("example.file")
+                            .build();
+
+                    CreateguardrailsviolationsexportResponse res = sdk.client().agents().guardrails().violations().create()
+                            .request(req)
+                            .call();
+
+                    if (res.guardrailsViolationsExport().isPresent()) {
+                        System.out.println(res.guardrailsViolationsExport().get());
+                    }
+                }
+            }
     get:
       operationId: listguardrailsviolationsexports
       summary: Lists guardrails violations exports
@@ -161154,6 +161223,67 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: list
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.list()
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.list();
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.List(ctx)\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.ListGuardrailsViolationsExportsResponse != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.ListguardrailsviolationsexportsResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    ListguardrailsviolationsexportsResponse res = sdk.client().agents().guardrails().violations().list()
+                            .call();
+
+                    if (res.listGuardrailsViolationsExportsResponse().isPresent()) {
+                        System.out.println(res.listGuardrailsViolationsExportsResponse().get());
+                    }
+                }
+            }
   /rest/api/v1/agents/guardrails/violations/exports/{id}:
     get:
       operationId: getguardrailsviolationsexport
@@ -161188,6 +161318,68 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: retrieve
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.retrieve(id="<id>")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.retrieve("<id>");
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.Retrieve(ctx, \"<id>\")\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.GuardrailsViolationsExport != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.GetguardrailsviolationsexportResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    GetguardrailsviolationsexportResponse res = sdk.client().agents().guardrails().violations().retrieve()
+                            .id("<id>")
+                            .call();
+
+                    if (res.guardrailsViolationsExport().isPresent()) {
+                        System.out.println(res.guardrailsViolationsExport().get());
+                    }
+                }
+            }
   /rest/api/v1/agents/guardrails/violations/exports/{id}/download:
     get:
       operationId: downloadguardrailsviolationsexport
@@ -161227,6 +161419,68 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: download
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.download(id="<id>")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.download("<id>");
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.Download(ctx, \"<id>\")\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.Res != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.DownloadguardrailsviolationsexportResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    DownloadguardrailsviolationsexportResponse res = sdk.client().agents().guardrails().violations().download()
+                            .id("<id>")
+                            .call();
+
+                    if (res.res().isPresent()) {
+                        System.out.println(res.res().get());
+                    }
+                }
+            }
   /rest/api/v1/configure/datasources/{datasourceId}/instances/{instanceId}:
     get:
       operationId: getDatasourceInstanceConfiguration
@@ -166269,60 +166523,6 @@ components:
             serverToolResponse:
               description: response corresponding to the server tool request.
               $ref: '#/components/schemas/ServerToolResponse'
-    ChatMessageType:
-      type: string
-      default: CONTENT
-      x-include-enum-class-prefix: true
-      description: Semantic type of a chat message.
-      x-enumDescriptions:
-        UPDATE: An intermediate state message for progress updates.
-        CONTENT: A user query or response message.
-        CONTEXT: A message providing context in addition to the user query.
-        CONTROL: Control signal for message streaming.
-        CONTROL_START: Control signal indicating the start of a message stream.
-        CONTROL_FINISH: Control signal indicating the end of a message stream.
-        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
-        CONTROL_RETRY: Indicates the message streaming needed to be retried.
-        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
-        DEBUG: A debug message. Strictly used internally.
-        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
-        ERROR: A message that describes an error while processing the request.
-        HEADING: A heading message used to distinguish different sections of the holistic response.
-        WARNING: A warning message to be shown to the user.
-        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
-      enum:
-        - UPDATE
-        - CONTENT
-        - CONTEXT
-        - CONTROL
-        - CONTROL_START
-        - CONTROL_FINISH
-        - CONTROL_CANCEL
-        - CONTROL_RETRY
-        - CONTROL_UNKNOWN
-        - DEBUG
-        - DEBUG_EXTERNAL
-        - ERROR
-        - HEADING
-        - WARNING
-        - SERVER_TOOL
-      x-speakeasy-enum-descriptions:
-        UPDATE: An intermediate state message for progress updates.
-        CONTENT: A user query or response message.
-        CONTEXT: A message providing context in addition to the user query.
-        CONTROL: Control signal for message streaming.
-        CONTROL_START: Control signal indicating the start of a message stream.
-        CONTROL_FINISH: Control signal indicating the end of a message stream.
-        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
-        CONTROL_RETRY: Indicates the message streaming needed to be retried.
-        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
-        DEBUG: A debug message. Strictly used internally.
-        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
-        ERROR: A message that describes an error while processing the request.
-        HEADING: A heading message used to distinguish different sections of the holistic response.
-        WARNING: A warning message to be shown to the user.
-        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
-      x-speakeasy-name-override: MessageType
     ChatMessage:
       description: A message that is rendered as one coherent unit with one given sender.
       properties:
@@ -166367,9 +166567,8 @@ components:
           type: string
           description: Opaque tracking token generated server-side.
         messageType:
-          $ref: '#/components/schemas/ChatMessageType'
+          $ref: '#/components/schemas/MessageType'
           description: Semantically groups content of a certain type. It can be used for purposes such as differential UI treatment. USER authored messages should be of type CONTENT and do not need `messageType` specified.
-          x-speakeasy-name-override: messageType
         hasMoreFragments:
           deprecated: true
           type: boolean
@@ -171356,6 +171555,59 @@ components:
           type: boolean
           description: If set, response lines will be streamed one-by-one as they become available. Each will be a ChatResponse, formatted as JSON, and separated by a new line. If false, the entire response will be returned at once. Note that if this is set and the model being used does not support streaming, the model's response will not be streamed, but other messages from the endpoint still will be.
           default: true
+    MessageType:
+      type: string
+      default: CONTENT
+      x-include-enum-class-prefix: true
+      description: Semantic type of a chat message.
+      x-enumDescriptions:
+        UPDATE: An intermediate state message for progress updates.
+        CONTENT: A user query or response message.
+        CONTEXT: A message providing context in addition to the user query.
+        CONTROL: Control signal for message streaming.
+        CONTROL_START: Control signal indicating the start of a message stream.
+        CONTROL_FINISH: Control signal indicating the end of a message stream.
+        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
+        CONTROL_RETRY: Indicates the message streaming needed to be retried.
+        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
+        DEBUG: A debug message. Strictly used internally.
+        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
+        ERROR: A message that describes an error while processing the request.
+        HEADING: A heading message used to distinguish different sections of the holistic response.
+        WARNING: A warning message to be shown to the user.
+        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
+      enum:
+        - UPDATE
+        - CONTENT
+        - CONTEXT
+        - CONTROL
+        - CONTROL_START
+        - CONTROL_FINISH
+        - CONTROL_CANCEL
+        - CONTROL_RETRY
+        - CONTROL_UNKNOWN
+        - DEBUG
+        - DEBUG_EXTERNAL
+        - ERROR
+        - HEADING
+        - WARNING
+        - SERVER_TOOL
+      x-speakeasy-enum-descriptions:
+        UPDATE: An intermediate state message for progress updates.
+        CONTENT: A user query or response message.
+        CONTEXT: A message providing context in addition to the user query.
+        CONTROL: Control signal for message streaming.
+        CONTROL_START: Control signal indicating the start of a message stream.
+        CONTROL_FINISH: Control signal indicating the end of a message stream.
+        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
+        CONTROL_RETRY: Indicates the message streaming needed to be retried.
+        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
+        DEBUG: A debug message. Strictly used internally.
+        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
+        ERROR: A message that describes an error while processing the request.
+        HEADING: A heading message used to distinguish different sections of the holistic response.
+        WARNING: A warning message to be shown to the user.
+        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
   parameters:
     locale:
       name: locale

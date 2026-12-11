@@ -2,11 +2,11 @@ openapi: 3.0.0
 info:
   version: 0.9.0
   title: Glean API - Governance
-  x-source-commit-sha: c546ef200317229205f9897806305b394e2fbaf6
+  x-source-commit-sha: c98627332a734a861dfa15b5fbc4354a9e0408da
   description: API endpoints for Governance
   x-logo:
     url: https://app.glean.com/images/glean-text2.svg
-  x-open-api-commit-sha: 5e77d5ae65eb3d63beaf0e7897685b3e68378229
+  x-open-api-commit-sha: dcf61a965ab547ef4e222989efc80066193790e8
   x-speakeasy-name: Glean API
 servers:
   - url: '{serverUrl}'
@@ -1389,6 +1389,75 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: create
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.create(file_name="example.file")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.create({
+                fileName: "example.file",
+              });
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"github.com/gleanwork/api-client-go/models/components\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.Create(ctx, components.ExportGuardrailsViolationsRequest{\n        FileName: \"example.file\",\n    })\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.GuardrailsViolationsExport != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.components.ExportGuardrailsViolationsRequest;
+            import com.glean.api_client.glean_api_client.models.operations.CreateguardrailsviolationsexportResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    ExportGuardrailsViolationsRequest req = ExportGuardrailsViolationsRequest.builder()
+                            .fileName("example.file")
+                            .build();
+
+                    CreateguardrailsviolationsexportResponse res = sdk.client().agents().guardrails().violations().create()
+                            .request(req)
+                            .call();
+
+                    if (res.guardrailsViolationsExport().isPresent()) {
+                        System.out.println(res.guardrailsViolationsExport().get());
+                    }
+                }
+            }
     get:
       operationId: listguardrailsviolationsexports
       summary: Lists guardrails violations exports
@@ -1413,6 +1482,67 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: list
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.list()
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.list();
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.List(ctx)\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.ListGuardrailsViolationsExportsResponse != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.ListguardrailsviolationsexportsResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    ListguardrailsviolationsexportsResponse res = sdk.client().agents().guardrails().violations().list()
+                            .call();
+
+                    if (res.listGuardrailsViolationsExportsResponse().isPresent()) {
+                        System.out.println(res.listGuardrailsViolationsExportsResponse().get());
+                    }
+                }
+            }
   /rest/api/v1/agents/guardrails/violations/exports/{id}:
     get:
       operationId: getguardrailsviolationsexport
@@ -1447,6 +1577,68 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: retrieve
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.retrieve(id="<id>")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.retrieve("<id>");
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.Retrieve(ctx, \"<id>\")\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.GuardrailsViolationsExport != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.GetguardrailsviolationsexportResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    GetguardrailsviolationsexportResponse res = sdk.client().agents().guardrails().violations().retrieve()
+                            .id("<id>")
+                            .call();
+
+                    if (res.guardrailsViolationsExport().isPresent()) {
+                        System.out.println(res.guardrailsViolationsExport().get());
+                    }
+                }
+            }
   /rest/api/v1/agents/guardrails/violations/exports/{id}/download:
     get:
       operationId: downloadguardrailsviolationsexport
@@ -1486,6 +1678,68 @@ paths:
         stage: ga
       x-speakeasy-group: client.agents.guardrails.violations
       x-speakeasy-name-override: download
+      x-codeSamples:
+        - lang: Python
+          label: Python (API Client)
+          source: |-
+            from glean.api_client import Glean
+            import os
+
+
+            with Glean(
+                api_token=os.getenv("GLEAN_API_TOKEN"),
+            ) as glean:
+
+                res = glean.client.agents.guardrails.violations.download(id="<id>")
+
+                # Handle response
+                print(res)
+        - lang: JavaScript
+          label: Typescript (API Client)
+          source: |-
+            import { Glean } from "@gleanwork/api-client";
+
+            const glean = new Glean({
+              apiToken: process.env["GLEAN_API_TOKEN"] ?? "",
+              serverURL: "https://mycompany-be.glean.com",
+            });
+
+            async function run() {
+              const result = await glean.client.agents.guardrails.violations.download("<id>");
+
+              console.log(result);
+            }
+
+            run();
+        - lang: Go
+          label: Go (API Client)
+          source: "package main\n\nimport(\n\t\"context\"\n\t\"os\"\n\tapiclientgo \"github.com/gleanwork/api-client-go\"\n\t\"log\"\n)\n\nfunc main() {\n    ctx := context.Background()\n\n    s := apiclientgo.New(\n        apiclientgo.WithSecurity(os.Getenv(\"GLEAN_API_TOKEN\")),\n        apiclientgo.WithServerURL(\"https://mycompany-be.glean.com\"),\n    )\n\n    res, err := s.Client.Agents.Guardrails.Violations.Download(ctx, \"<id>\")\n    if err != nil {\n        log.Fatal(err)\n    }\n    if res.Res != nil {\n        // handle response\n    }\n}"
+        - lang: Java
+          label: Java (API Client)
+          source: |-
+            package hello.world;
+
+            import com.glean.api_client.glean_api_client.Glean;
+            import com.glean.api_client.glean_api_client.models.operations.DownloadguardrailsviolationsexportResponse;
+            import java.lang.Exception;
+
+            public class Application {
+
+                public static void main(String[] args) throws Exception {
+
+                    Glean sdk = Glean.builder()
+                            .apiToken(System.getenv().getOrDefault("GLEAN_API_TOKEN", ""))
+                        .build();
+
+                    DownloadguardrailsviolationsexportResponse res = sdk.client().agents().guardrails().violations().download()
+                            .id("<id>")
+                            .call();
+
+                    if (res.res().isPresent()) {
+                        System.out.println(res.res().get());
+                    }
+                }
+            }
 components:
   schemas:
     ChatStatus:
