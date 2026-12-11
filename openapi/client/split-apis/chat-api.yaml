@@ -2,11 +2,11 @@ openapi: 3.0.0
 info:
   version: 0.9.0
   title: Glean API - Chat
-  x-source-commit-sha: c546ef200317229205f9897806305b394e2fbaf6
+  x-source-commit-sha: c98627332a734a861dfa15b5fbc4354a9e0408da
   description: API endpoints for Chat
   x-logo:
     url: https://app.glean.com/images/glean-text2.svg
-  x-open-api-commit-sha: 5e77d5ae65eb3d63beaf0e7897685b3e68378229
+  x-open-api-commit-sha: dcf61a965ab547ef4e222989efc80066193790e8
   x-speakeasy-name: Glean API
 servers:
   - url: '{serverUrl}'
@@ -1567,60 +1567,6 @@ components:
         - PARTIALLY_PROCESSED
         - FAILED
         - DELETED
-    ChatMessageType:
-      type: string
-      default: CONTENT
-      x-include-enum-class-prefix: true
-      description: Semantic type of a chat message.
-      x-enumDescriptions:
-        UPDATE: An intermediate state message for progress updates.
-        CONTENT: A user query or response message.
-        CONTEXT: A message providing context in addition to the user query.
-        CONTROL: Control signal for message streaming.
-        CONTROL_START: Control signal indicating the start of a message stream.
-        CONTROL_FINISH: Control signal indicating the end of a message stream.
-        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
-        CONTROL_RETRY: Indicates the message streaming needed to be retried.
-        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
-        DEBUG: A debug message. Strictly used internally.
-        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
-        ERROR: A message that describes an error while processing the request.
-        HEADING: A heading message used to distinguish different sections of the holistic response.
-        WARNING: A warning message to be shown to the user.
-        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
-      enum:
-        - UPDATE
-        - CONTENT
-        - CONTEXT
-        - CONTROL
-        - CONTROL_START
-        - CONTROL_FINISH
-        - CONTROL_CANCEL
-        - CONTROL_RETRY
-        - CONTROL_UNKNOWN
-        - DEBUG
-        - DEBUG_EXTERNAL
-        - ERROR
-        - HEADING
-        - WARNING
-        - SERVER_TOOL
-      x-speakeasy-enum-descriptions:
-        UPDATE: An intermediate state message for progress updates.
-        CONTENT: A user query or response message.
-        CONTEXT: A message providing context in addition to the user query.
-        CONTROL: Control signal for message streaming.
-        CONTROL_START: Control signal indicating the start of a message stream.
-        CONTROL_FINISH: Control signal indicating the end of a message stream.
-        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
-        CONTROL_RETRY: Indicates the message streaming needed to be retried.
-        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
-        DEBUG: A debug message. Strictly used internally.
-        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
-        ERROR: A message that describes an error while processing the request.
-        HEADING: A heading message used to distinguish different sections of the holistic response.
-        WARNING: A warning message to be shown to the user.
-        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
-      x-speakeasy-name-override: MessageType
     ChatStatus:
       type: string
       description: The status of the Chat.
@@ -1710,6 +1656,59 @@ components:
         - COLLECTION_AUDIENCE
       x-speakeasy-enum-descriptions:
         COLLECTION_AUDIENCE: Refers to any viewers of the Collection.
+    MessageType:
+      type: string
+      default: CONTENT
+      x-include-enum-class-prefix: true
+      description: Semantic type of a chat message.
+      x-enumDescriptions:
+        UPDATE: An intermediate state message for progress updates.
+        CONTENT: A user query or response message.
+        CONTEXT: A message providing context in addition to the user query.
+        CONTROL: Control signal for message streaming.
+        CONTROL_START: Control signal indicating the start of a message stream.
+        CONTROL_FINISH: Control signal indicating the end of a message stream.
+        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
+        CONTROL_RETRY: Indicates the message streaming needed to be retried.
+        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
+        DEBUG: A debug message. Strictly used internally.
+        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
+        ERROR: A message that describes an error while processing the request.
+        HEADING: A heading message used to distinguish different sections of the holistic response.
+        WARNING: A warning message to be shown to the user.
+        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
+      enum:
+        - UPDATE
+        - CONTENT
+        - CONTEXT
+        - CONTROL
+        - CONTROL_START
+        - CONTROL_FINISH
+        - CONTROL_CANCEL
+        - CONTROL_RETRY
+        - CONTROL_UNKNOWN
+        - DEBUG
+        - DEBUG_EXTERNAL
+        - ERROR
+        - HEADING
+        - WARNING
+        - SERVER_TOOL
+      x-speakeasy-enum-descriptions:
+        UPDATE: An intermediate state message for progress updates.
+        CONTENT: A user query or response message.
+        CONTEXT: A message providing context in addition to the user query.
+        CONTROL: Control signal for message streaming.
+        CONTROL_START: Control signal indicating the start of a message stream.
+        CONTROL_FINISH: Control signal indicating the end of a message stream.
+        CONTROL_CANCEL: Control signal indicating the message stream was cancelled.
+        CONTROL_RETRY: Indicates the message streaming needed to be retried.
+        CONTROL_UNKNOWN: Fallback control signal for unrecognized control types.
+        DEBUG: A debug message. Strictly used internally.
+        DEBUG_EXTERNAL: A debug message to be used while debugging Action creation.
+        ERROR: A message that describes an error while processing the request.
+        HEADING: A heading message used to distinguish different sections of the holistic response.
+        WARNING: A warning message to be shown to the user.
+        SERVER_TOOL: A message used to for server-side tool auth/use, for request and response.
     ScopeType:
       type: string
       description: Describes the scope for a ReadPermission, WritePermission, or GrantPermission object
@@ -3833,9 +3832,8 @@ components:
           type: string
           description: Opaque tracking token generated server-side.
         messageType:
-          $ref: '#/components/schemas/ChatMessageType'
+          $ref: '#/components/schemas/MessageType'
           description: Semantically groups content of a certain type. It can be used for purposes such as differential UI treatment. USER authored messages should be of type CONTENT and do not need `messageType` specified.
-          x-speakeasy-name-override: messageType
         hasMoreFragments:
           deprecated: true
           type: boolean
