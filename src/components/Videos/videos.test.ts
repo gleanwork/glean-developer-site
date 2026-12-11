@@ -162,8 +162,12 @@ describe('video helpers', () => {
   });
 
   it('counts unlisted episodes in the series length', () => {
+    const expected = videosJson.videos.filter(
+      (v) => 'series' in v && v.series?.id === 'platform-apis',
+    ).length;
     const episode = ALL_VIDEOS.find((v) => v.series?.id === 'platform-apis');
-    expect(episode && seriesLength(episode)).toBe(7);
+    expect(expected).toBeGreaterThan(0);
+    expect(episode && seriesLength(episode)).toBe(expected);
   });
 });
 
