@@ -227,6 +227,211 @@
       "permalink": "/cookbook/batch-retrieve-documents"
     },
     {
+      "id": "compare-release-note-versions",
+      "title": "Draft, publish, and version a release-note writer",
+      "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions.",
+      "sidebarLabel": "Compare release-note versions",
+      "codeWalkthrough": {
+        "intro": "The published baseline groups changes by component and cites the PR number. The newer saved version adds a user-impact sentence, without changing what is live.",
+        "examples": [
+          {
+            "title": "Build two complete version bodies",
+            "description": "Start from the same writer definition, including Code Search, User Memory Tool, the release-note-editor skill, Glean Search, and a chat trigger. Change only the instructions.",
+            "source": "src/definition.ts",
+            "language": "typescript",
+            "code": "export const starter = {\n  name: 'Release-Note Writer',\n  description: 'Turn supplied PR summaries into release notes.',\n  instructions: 'Turn supplied merged PR summaries into concise release notes.',\n\n  tools: [\n    {\n      tool_provider_id: 'native',\n      selected_tools: [\n        {\n          display_name: 'Code Search',\n        },\n        {\n          display_name: 'User Memory Tool',\n        },\n      ],\n      customisation_data: {\n        skip_confirmation: true,\n      },\n    },\n  ],\n\n  skills: [\n    {\n      display_name: 'release-note-editor',\n      main_content:\n        '---\\nname: release-note-editor\\ndescription: Check release notes against the supplied merged PR summaries.\\n---\\n\\nCheck each release-note item against its source summary. Use Code Search only to confirm a component name mentioned in the supplied summaries. Do not infer that a merged change has shipped. Flag unsupported claims, and never publish the notes.\\n',\n    },\n  ],\n\n  glean_search_config: {},\n  trigger: {\n    type: 'CHAT_MESSAGE',\n  },\n};\n\nexport const baseline = {\n  ...starter,\n  instructions:\n    starter.instructions +\n    ' Group changes by component and include the PR number for each item.',\n};\n\nexport const candidate = {\n  ...baseline,\n  instructions:\n    baseline.instructions +\n    ' End each item with one sentence explaining what changed for the user.',\n};\n"
+          },
+          {
+            "title": "Publish once and compare the saved version",
+            "description": "Edit the draft and publish the component-summary instructions. Save two named snapshots, then read the newer one by its returned ID to see the extra user-impact sentence. Delete the older snapshot and read the live writer: it still uses the component-summary instructions.",
+            "source": "src/workflow.ts",
+            "language": "typescript",
+            "code": "import { starter, baseline, candidate } from './definition.js';\nimport {\n  type Client,\n  writerResponse,\n  requireWriterState,\n  readSnapshot,\n  listVersions,\n} from './versions.js';\n\nexport async function run(\n  client: Client,\n  log: (s: string) => void,\n  pause: (message: string) => Promise<void>,\n  cleanupAgent = false,\n) {\n  log(\n    'Creating a new Release-Note Writer. If the create response is lost, inspect Builder before retrying.',\n  );\n\n  const { agent: created } = writerResponse.parse(\n    await client.request('POST', [], { ...starter, draft: true }),\n  );\n  const id = created.agent_id;\n  const versions = [id, 'versions'];\n  log(\n    `Created ${created.name} (${id}). Use this ID, not the name, to find this run.`,\n  );\n\n  try {\n    requireWriterState(created, id, starter.instructions, true);\n\n    const edit = writerResponse.parse(\n      await client.request('PATCH', [id], {\n        instructions: baseline.instructions,\n        draft: true,\n      }),\n    ).agent;\n    requireWriterState(edit, id, baseline.instructions, true);\n    log(`Edited draft: ${edit.instructions}`);\n    await pause('Inspect the edited draft before publishing.');\n\n    const published = writerResponse.parse(\n      await client.request('PATCH', [id], { draft: false }),\n    ).agent;\n    requireWriterState(published, id, baseline.instructions, false);\n    log(`Published baseline: ${published.instructions}`);\n\n    const save = async (display_name: string, agent: typeof starter) => {\n      const response = await client.request('POST', versions, {\n        display_name,\n        agent,\n      });\n      const saved = readSnapshot(response, display_name, agent.instructions);\n      return { display_name: saved.display_name, version_id: saved.version_id };\n    };\n\n    const older = await save('Component summaries', baseline);\n    const newer = await save('Component summaries with impact', candidate);\n    if (older.version_id === newer.version_id)\n      throw new Error(\n        'Both snapshots returned the same ID; cannot identify an older version to delete.',\n      );\n\n    const listed = await listVersions(client, versions, [newer, older]);\n    log(\n      `Saved versions (newest first): ${listed.map((v) => `${v.display_name} (${v.version_id})`).join(', ')}`,\n    );\n\n    const response = await client.request('GET', [\n      ...versions,\n      newer.version_id,\n    ]);\n    const version = readSnapshot(\n      response,\n      newer.display_name,\n      candidate.instructions,\n      newer.version_id,\n    );\n    log(\n      `Saved snapshot (${version.display_name}): ${version.agent.instructions}`,\n    );\n    await pause(\n      `Inspect both versions before deleting only ${older.display_name} (${older.version_id}).`,\n    );\n\n    await client.request('DELETE', [...versions, older.version_id]);\n    const remaining = await listVersions(client, versions, [newer]);\n    log(\n      `Remaining snapshot: ${remaining.map((v) => v.display_name).join(', ')}`,\n    );\n\n    const { agent: live } = await client.sdk.agents.get(id);\n    if (\n      live.agent_id !== id ||\n      live.name !== created.name ||\n      live.instructions !== published.instructions\n    )\n      throw new Error(\n        'The live writer no longer matches the published baseline.',\n      );\n    log(`Still published (${id}): ${live.instructions}`);\n  } finally {\n    if (cleanupAgent) {\n      log(\n        `Cleanup requested: deleting only this run’s agent (${id}). If deletion fails, check that ID in Builder.`,\n      );\n      await client.sdk.agents.delete(id);\n      log(`Deleted verification agent ${id}.`);\n    }\n  }\n}\n"
+          }
+        ]
+      },
+      "surfaces": [
+        "platform-api"
+      ],
+      "capabilities": [
+        "agents"
+      ],
+      "status": "quickstart",
+      "visibility": "preview",
+      "category": "agent",
+      "level": "Beginner",
+      "levels": {
+        "minimal": true,
+        "wow": false
+      },
+      "timeEstimate": "~10 min",
+      "icon": "agent",
+      "requiredScopes": [
+        "agents:read",
+        "agents:write"
+      ],
+      "authMethod": [
+        "client-api-oauth-or-token"
+      ],
+      "buildMethod": "scaffold",
+      "languages": [
+        "typescript"
+      ],
+      "prerequisites": [
+        "Node.js 22.12.0 or newer",
+        "A Glean test instance with Code Search and User Memory Tool available, and permission to create, edit, publish, and delete your own test agents."
+      ],
+      "demoQueries": [
+        {
+          "query": "How can I try a release-note instruction change without publishing it?",
+          "expectedBehavior": "The writer is created and edited as a draft, then published. The CLI lists Component summaries with impact before Component summaries, reads the newer instructions, deletes the older version, and confirms only the newer snapshot remains. A final read returns the published baseline instructions."
+        }
+      ],
+      "codeAssets": [
+        {
+          "repoPath": "recipes/compare-release-note-versions",
+          "language": "typescript",
+          "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions."
+        }
+      ],
+      "scaffoldActions": [],
+      "steps": [
+        {
+          "kind": "scaffold",
+          "title": "Copy the example",
+          "description": "Copy the self-contained CLI and its tests.",
+          "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/compare-release-note-versions compare-release-note-versions"
+        },
+        {
+          "kind": "install",
+          "title": "Install the pinned dependencies",
+          "description": "Enter the copied directory once. Run the remaining commands there.",
+          "command": "cd compare-release-note-versions && npm ci"
+        },
+        {
+          "kind": "manual",
+          "title": "Run the offline tests",
+          "description": "Exercise the workflow with mocked HTTP responses. These tests do not access a tenant.",
+          "command": "npm test"
+        },
+        {
+          "kind": "configure",
+          "title": "Choose a test instance",
+          "description": "Use a trusted sandbox where you can publish a new writer. For non-interactive access, set GLEAN_SERVER_URL to the backend HTTPS origin and GLEAN_API_TOKEN to a user-scoped token with agents:read and agents:write. With both variables set, skip sign-in and omit --email and its value from the commands below."
+        },
+        {
+          "kind": "authenticate",
+          "title": "Sign in to Glean",
+          "description": "Authorize agents:read and agents:write with your work email. If discovery selects the wrong instance, use --server-url with your backend HTTPS origin instead of --email for login and subsequent commands.",
+          "command": "npm run login -- --email \"<work-email>\""
+        },
+        {
+          "kind": "verify-live",
+          "title": "Try drafts and versions on a disposable writer",
+          "description": "Publish a draft that groups changes by component and cites each PR. Save two snapshots, adding a user-impact sentence only to the second. The CLI prints the saved instructions and the still-published baseline so you can see the difference. It deletes the older snapshot, then --cleanup-agent removes this test writer. If creation times out, inspect Builder before trying again.",
+          "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent"
+        },
+        {
+          "kind": "run",
+          "title": "Keep a published writer and its newer snapshot",
+          "description": "Run without pauses to publish a fresh writer, delete the older snapshot, and retain the writer and Component summaries with impact. To remove them later, delete only the returned agent ID in your sandbox.",
+          "command": "npm start -- --email \"<work-email>\" --yes"
+        },
+        {
+          "kind": "manual",
+          "title": "Optional: inspect in your own terminal",
+          "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh writer. Inspect the edited draft at the first prompt and both snapshots at the second, then press Enter to finish."
+        }
+      ],
+      "execution": {
+        "type": "cli",
+        "questions": [
+          {
+            "id": "work-email",
+            "prompt": "What is your work email address?",
+            "required": true
+          }
+        ],
+        "auth": [
+          {
+            "kind": "oauth-with-token-fallback",
+            "scopes": [
+              "agents:read",
+              "agents:write"
+            ],
+            "setupCommand": "npm run login -- --email \"<work-email>\"",
+            "credentialVariable": "GLEAN_API_TOKEN"
+          }
+        ],
+        "verification": {
+          "kind": "automated",
+          "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent",
+          "expectedDuration": "about 1 minute after sign-in",
+          "startsOwnServer": false
+        },
+        "run": {
+          "command": "npm start -- --email \"<work-email>\" --yes",
+          "userBrowser": false
+        }
+      },
+      "architecture": [
+        {
+          "label": "Draft → published",
+          "caption": "edit instructions, then publish the baseline",
+          "icon": "terminal",
+          "emphasized": false
+        },
+        {
+          "label": "Saved versions",
+          "caption": "save two full definitions; inspect the newer one",
+          "icon": "agent",
+          "emphasized": false
+        },
+        {
+          "label": "Published writer",
+          "caption": "delete the older snapshot; verify the live instructions",
+          "icon": "agent",
+          "emphasized": false
+        }
+      ],
+      "content": {
+        "problem": "You want release notes to explain what changed for the user, but the live writer should keep grouping changes by component and citing each PR. Save the impact instruction as a version you can inspect without publishing it.",
+        "takeItFurther": [
+          "Inspect the remaining snapshot beside the published instructions in Builder. Use the agent ID from this run; separate runs can have the same display name."
+        ],
+        "guardrails": [
+          {
+            "title": "Use the ID returned by create",
+            "rule": "The CLI never accepts an existing agent ID or searches by name. If the create response is lost, check Builder before retrying. Do not rerun writes automatically."
+          },
+          {
+            "title": "Send complete snapshots",
+            "rule": "A version is not a patch. Include the tools, skill, search configuration, trigger, and instructions each time. Only the second snapshot adds the user-impact sentence."
+          },
+          {
+            "title": "Choose what to delete",
+            "rule": "The walkthrough deletes only the older returned version ID. Only the explicit --cleanup-agent option also deletes the newly created agent and its remaining version."
+          }
+        ],
+        "limitations": [
+          {
+            "title": "Definitions, not generated notes",
+            "description": "The CLI does not invoke the writer, fetch merged PRs, or publish release notes. The tool configuration mirrors the Builder example; review tool permissions before adapting it outside a sandbox."
+          }
+        ]
+      },
+      "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save both versions, read Component summaries with impact, delete only the returned ID for Component summaries, and verify the live instructions. The verification command also deletes this run’s agent; the run command retains it. Use --inspect only in a user terminal. Never target a writer by name or reuse an existing ID.",
+      "llmContext": "Use the pinned Glean auth provider and SDK. Use authenticated Platform REST for the draft flag and saved-version endpoints not exposed by the pinned SDK. Each version POST takes a complete agent definition and display_name. Follow returned IDs and cursors. Do not publish or restore the impact instructions.",
+      "goDependency": false,
+      "hidden": false,
+      "tags": [
+        "agents",
+        "platform-api",
+        "versions"
+      ],
+      "permalink": "/cookbook/compare-release-note-versions"
+    },
+    {
       "id": "customer-360",
       "title": "Customer 360: an account page built from your own content",
       "description": "One page per account — status, risks, and a drill-in chat — assembled from whatever your instance already knows about that customer. No CRM export, no separate index.",
@@ -1617,6 +1822,213 @@
         "platform-api"
       ],
       "permalink": "/cookbook/import-skill-from-github"
+    },
+    {
+      "id": "manage-benefits-helper",
+      "title": "Manage a Benefits Helper agent",
+      "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo. The Agents CRUD APIs are generally available.",
+      "sidebarLabel": "Manage a benefits helper",
+      "codeWalkthrough": {
+        "intro": "Start with the definition, then follow the returned agent ID through each request. The CLI prints the concrete paths for your run rather than reusing the ID in the video.",
+        "examples": [
+          {
+            "title": "Read the complete Benefits Helper definition",
+            "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder.",
+            "source": "src/definition.ts",
+            "language": "typescript",
+            "code": "import type { Glean } from '@gleanwork/api-client';\n\nexport const definition = {\n  name: 'Benefits Helper',\n  description: 'Answers benefits questions with links to the current policy.',\n  instructions:\n    'Answer benefits questions from the current policy. Ask which region applies when it matters. Use the policy-citation skill to link the source. Have Policy Checker verify the answer. If the policy is unclear, say so and use Expert search to suggest whom to ask.',\n\n  tools: [\n    {\n      tool_provider_id: 'native',\n      selected_tools: [\n        {\n          display_name: 'Ask User Questions',\n        },\n        {\n          display_name: 'Expert Search',\n        },\n      ],\n      customisation_data: {\n        skip_confirmation: true,\n      },\n    },\n  ],\n\n  skills: [\n    {\n      display_name: 'policy-citation',\n      main_content:\n        '---\\nname: policy-citation\\ndescription: Cite the current benefits policy that supports an answer.\\n---\\n\\nCheck the policy region and effective date. Link the policy title next to the claim it supports. If two policies disagree, point out the conflict instead of guessing.\\n',\n    },\n  ],\n\n  subagents: [\n    {\n      name: 'Policy Checker',\n      description:\n        'Checks whether the cited policy supports the proposed answer.',\n      instructions:\n        'Compare the answer with the cited policy. Check the region and effective date. Return a supported claim or identify what is missing.',\n      glean_search_config: {},\n    },\n  ],\n\n  glean_search_config: {},\n  trigger: {\n    type: 'CHAT_MESSAGE',\n  },\n} satisfies Parameters<Glean['agents']['create']>[0];\n"
+          },
+          {
+            "title": "Add an instruction without replacing the capabilities",
+            "description": "Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.",
+            "source": "src/workflow.ts",
+            "language": "typescript",
+            "code": "import type { Glean } from '@gleanwork/api-client';\nimport type { PlatformAgent } from '@gleanwork/api-client/models/components';\nimport { PlatformProblemDetailError } from '@gleanwork/api-client/models/errors';\nimport { definition } from './definition.js';\nimport { verifyPublished, verifyEdit } from './readback.js';\n\nexport const effectiveDate =\n  'Start each answer with the policy’s effective date, if stated.';\n\nexport async function run(\n  client: Glean,\n  log: (s: string) => void,\n  pause: (message: string) => Promise<void>,\n  signal?: AbortSignal,\n) {\n  signal?.throwIfAborted();\n\n  const { name } = definition;\n  log(\n    `Creating ${name}. If the response is lost, inspect Builder before trying again.`,\n  );\n  log(`POST /api/agents\\n${JSON.stringify(definition, null, 2)}`);\n\n  const { agent } = await client.agents.create(definition);\n  const id = agent.agent_id;\n  if (!id || agent.name !== name)\n    throw new Error(\n      'Unexpected create response; inspect Builder before retrying.',\n    );\n\n  const path = `/api/agents/${encodeURIComponent(id)}`;\n  log(`201 Created: ${name} (${id})`);\n  log(\n    `If cleanup is interrupted, open Builder and delete only the demo with ID ${id}.`,\n  );\n\n  try {\n    signal?.throwIfAborted();\n    const { agent: before } = await client.agents.get(id);\n    verifyPublished(before, definition, id);\n    log(\n      `GET ${path} → 200 OK\\nInstructions: ${before.instructions}\\n${showCapabilities(before)}`,\n    );\n    await pause(\n      `Open ${name} (${id}) in Builder and compare Instructions and Capabilities.`,\n    );\n\n    signal?.throwIfAborted();\n    const patch = {\n      instructions: `${definition.instructions} ${effectiveDate}`,\n    };\n    await client.agents.update(patch, id);\n    log(`PATCH ${path} → 200 OK\\n${JSON.stringify(patch, null, 2)}`);\n\n    const { agent: after } = await client.agents.get(id);\n    verifyEdit(before, after, patch.instructions);\n    log(\n      `GET ${path} → 200 OK\\nUpdated instructions: ${after.instructions}\\n${showCapabilities(after)}`,\n    );\n\n    signal?.throwIfAborted();\n    await pause('Refresh Builder and check the new sentence before deletion.');\n  } finally {\n    try {\n      await client.agents.delete(id);\n      log(`DELETE ${path} → 204 No Content`);\n    } catch (error) {\n      throw new Error(\n        `Could not confirm deletion of ${name} (${id}). If it still exists in Builder, manually delete only that ID.`,\n        { cause: error },\n      );\n    }\n  }\n\n  try {\n    await client.agents.get(id);\n  } catch (error) {\n    if (!(\n      error instanceof PlatformProblemDetailError &&\n      error.status === 404 &&\n      error.code === 'resource_not_found' &&\n      error.detail.toLowerCase() === 'agent not found'\n    ))\n      throw error;\n\n    log(`GET ${path} → 404 Agent not found. Cleanup verified.`);\n    return;\n  }\n\n  throw new Error(`Agent ${id} is still readable after deletion.`);\n}\n\nfunction showCapabilities(agent: PlatformAgent) {\n  return [\n    `Tools: ${agent.tools?.flatMap((provider) => provider.selected_tools?.map((t) => t.display_name) ?? []).join(', ')}`,\n    `Skills: ${agent.skills?.map((s) => s.display_name).join(', ')}`,\n    `Subagents: ${agent.subagents?.map((s) => s.name).join(', ')}`,\n    `Glean Search: ${agent.glean_search_config ? 'enabled' : 'disabled'}; trigger: ${agent.trigger?.type}`,\n  ].join('\\n');\n}\n"
+          }
+        ]
+      },
+      "surfaces": [
+        "platform-api"
+      ],
+      "capabilities": [
+        "agents"
+      ],
+      "status": "quickstart",
+      "visibility": "preview",
+      "category": "agent",
+      "level": "Beginner",
+      "levels": {
+        "minimal": true,
+        "wow": false
+      },
+      "timeEstimate": "~10 min",
+      "icon": "agent",
+      "requiredScopes": [
+        "agents:read",
+        "agents:write"
+      ],
+      "authMethod": [
+        "client-api-oauth-or-token"
+      ],
+      "buildMethod": "scaffold",
+      "languages": [
+        "typescript"
+      ],
+      "prerequisites": [
+        "Node.js 22.12.0 or newer",
+        "A Glean test instance and permission to create, edit, and delete agents.",
+        "The native Ask User Questions and Expert Search tools available in your test instance."
+      ],
+      "demoQueries": [
+        {
+          "query": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo.",
+          "expectedBehavior": "The CLI prints the complete create payload and follows POST 201 → GET 200 → PATCH 200 → GET 200 → DELETE 204 → GET 404. The second GET shows the added effective-date instruction and unchanged capabilities. Cleanup verification requires the agent-not-found problem for the same ID."
+        }
+      ],
+      "codeAssets": [
+        {
+          "repoPath": "recipes/manage-benefits-helper",
+          "language": "typescript",
+          "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo."
+        }
+      ],
+      "scaffoldActions": [],
+      "steps": [
+        {
+          "kind": "scaffold",
+          "title": "Copy the example",
+          "description": "Copy the self-contained CLI and its tests.",
+          "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/manage-benefits-helper manage-benefits-helper"
+        },
+        {
+          "kind": "install",
+          "title": "Install the pinned dependencies",
+          "description": "Enter the copied directory once. Run the remaining commands there.",
+          "command": "cd manage-benefits-helper && npm ci"
+        },
+        {
+          "kind": "manual",
+          "title": "Run the offline tests",
+          "description": "Exercise the workflow with mocked HTTP responses. These tests do not access a tenant.",
+          "command": "npm test"
+        },
+        {
+          "kind": "configure",
+          "title": "Choose a test instance",
+          "description": "Use a sandbox where you can publish and delete agents. For non-interactive access, set GLEAN_SERVER_URL and GLEAN_API_TOKEN in your environment to the trusted backend HTTPS origin and a user-scoped token with agents:read and agents:write. Skip sign-in and omit --email when using these variables."
+        },
+        {
+          "kind": "authenticate",
+          "title": "Sign in to Glean",
+          "description": "Authorize agents:read and agents:write with your work email. If discovery selects the wrong instance, use --server-url with your backend HTTPS origin instead of --email for login and subsequent commands.",
+          "command": "npm run login -- --email \"<work-email>\""
+        },
+        {
+          "kind": "manual",
+          "title": "Read the publish payload",
+          "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder."
+        },
+        {
+          "kind": "verify-live",
+          "title": "Publish and edit a Benefits Helper",
+          "description": "Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.",
+          "command": "npm start -- --email \"<work-email>\" --yes"
+        },
+        {
+          "kind": "run",
+          "title": "Run the disposable workflow",
+          "description": "Run without pauses to verify a new demo copy, including cleanup. If you already ran the verification step, the workflow is identical; there is no need to run it twice.",
+          "command": "npm start -- --email \"<work-email>\" --yes"
+        },
+        {
+          "kind": "manual",
+          "title": "Optional: inspect in your own terminal",
+          "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh copy. At each prompt, check the instructions and capabilities in Builder, then press Enter. On interruption the CLI attempts to delete only its returned ID. If cleanup cannot finish, find the printed ID in Builder and delete that demo copy manually."
+        }
+      ],
+      "execution": {
+        "type": "cli",
+        "questions": [
+          {
+            "id": "work-email",
+            "prompt": "What is your work email address?",
+            "required": true
+          }
+        ],
+        "auth": [
+          {
+            "kind": "oauth-with-token-fallback",
+            "scopes": [
+              "agents:read",
+              "agents:write"
+            ],
+            "setupCommand": "npm run login -- --email \"<work-email>\"",
+            "credentialVariable": "GLEAN_API_TOKEN"
+          }
+        ],
+        "verification": {
+          "kind": "automated",
+          "command": "npm start -- --email \"<work-email>\" --yes",
+          "expectedDuration": "about 1 minute after sign-in",
+          "startsOwnServer": false
+        },
+        "run": {
+          "command": "npm start -- --email \"<work-email>\" --yes",
+          "userBrowser": false
+        }
+      },
+      "architecture": [
+        {
+          "label": "TypeScript CLI",
+          "caption": "publish a disposable agent",
+          "icon": "terminal",
+          "emphasized": false
+        },
+        {
+          "label": "Agents API",
+          "caption": "read, patch, and read again",
+          "icon": "agent",
+          "emphasized": false
+        },
+        {
+          "label": "Agent Builder",
+          "caption": "inspect the effective-date rule",
+          "icon": "agent",
+          "emphasized": false
+        }
+      ],
+      "content": {
+        "problem": "Benefits Helper answers benefits questions and links to the policy behind each answer. It can ask which region applies, cite the source, and have Policy Checker review the answer. In this walkthrough you publish that definition, make one change in code, check it in Agent Builder, and delete the demo agent.",
+        "takeItFurther": [
+          "Adapt the effective-date rule for a different policy requirement and repeat the workflow with a new demo copy."
+        ],
+        "guardrails": [
+          {
+            "title": "Isolate each run",
+            "rule": "Every run publishes a new Benefits Helper and deletes only the ID returned by that create call. If the create response is lost, do not retry blindly or delete an agent by name. No command accepts an existing agent ID."
+          },
+          {
+            "title": "Limit the update",
+            "rule": "Send only instructions in PATCH. Use only the returned ID for cleanup. If interrupted and deletion is unconfirmed, check that ID in Builder and delete the demo manually."
+          }
+        ],
+        "limitations": [
+          {
+            "title": "Definitions, not agent runs",
+            "description": "This verifies the stored definition and its lifecycle. It does not answer an employee question or evaluate benefits policy."
+          }
+        ]
+      },
+      "aiPrompt": "Scaffold Manage a Benefits Helper agent. Ask for the work email and run the offline tests. Use the official OAuth CLI with agents:read and agents:write or a user-scoped token. Explain that the live command publishes and deletes a disposable agent before running it. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem. Every run publishes a new Benefits Helper and deletes only the ID returned by that create call. If the create response is lost, do not retry blindly or delete an agent by name. No command accepts an existing agent ID.",
+      "llmContext": "Use the supplied definition from Agent Builder. Keep the display name Benefits Helper and distinguish runs by the returned agent ID. Update just instructions, compare the GET before and after the patch, and confirm the final 404 refers to the same agent. The video explicitly sets draft: false; the pinned SDK publishes by default. Show the complete payload, all six method/path pairs for this run, and the final DELETE 204 and GET 404 results.",
+      "goDependency": false,
+      "hidden": false,
+      "tags": [
+        "agents",
+        "platform-api",
+        "crud"
+      ],
+      "permalink": "/cookbook/manage-benefits-helper"
     },
     {
       "id": "no-code-it-helpdesk-lovable",
@@ -3914,9 +4326,11 @@
     {
       "id": "agents",
       "label": "Agents",
-      "description": "Run a published agent from code, approve its actions before they happen, then build an on-call dashboard that puts a person in front of every action.",
+      "description": "Run agents from code, manage their definitions, publish drafts, and compare saved versions. Add human approval to agent actions and build an on-call dashboard.",
       "recipes": [
         "triage-support-issue",
+        "manage-benefits-helper",
+        "compare-release-note-versions",
         "human-in-the-loop-agent",
         "oncall-copilot"
       ]
@@ -3971,7 +4385,7 @@
     "agents"
   ],
   "generatedAt": "1970-01-01T00:00:00.000Z",
-  "totalRecipes": 17,
+  "totalRecipes": 19,
   "plugin": {
     "marketplaceName": "glean-cookbook",
     "pluginName": "cookbook",
