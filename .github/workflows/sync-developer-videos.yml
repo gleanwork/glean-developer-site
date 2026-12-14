@@ -1,37 +1,34 @@
 name: Sync Developer Videos
 
 # Mirrors sync-cookbook-registry.yml. Videos are authored and approved in
-# gleanwork/glean-developer-videos (private); its registry.json pins each
-# approved MP4 and poster by SHA-256 and says where they're hosted
-# (mediaBaseUrl, a public Vercel Blob store). The site app (gleanwork-ci)
-# reads it with a separate token scoped to that repo, contents read-only.
+# gleanwork/glean-developer-videos (private); its `released` branch advances
+# only after `oncue status --check` passes so media URLs are live before the
+# site syncs them. The site app (gleanwork-ci) reads it with a separate token
+# scoped to that repo, contents read-only.
 on:
+  schedule:
+    - cron: '*/15 * * * *'
+
   workflow_dispatch:
     inputs:
       reason:
         description: 'Reason for syncing (optional)'
         required: false
         default: 'Manual trigger'
-  # schedule:
-  #   - cron: '*/30 * * * *'
 
 permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: sync-developer-videos
+  cancel-in-progress: false
+
 jobs:
   sync-videos:
     runs-on: ubuntu-latest
-    steps:
-      - name: Generate App Token
-        id: app-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          owner: gleanwork
-          repositories: glean-developer-site
 
+    steps:
       - name: Generate a read-only token for the videos repo
         id: videos-token
         uses: actions/create-github-app-token@v2
@@ -42,12 +39,49 @@ jobs:
           repositories: glean-developer-videos
           permission-contents: read
 
+      - name: Check released branch exists
+        id: check-ref
+        env:
+          GITHUB_TOKEN: ${{ steps.videos-token.outputs.token }}
+          GLEAN_DEVELOPER_VIDEOS_REF: released
+        run: |
+          response=$(curl -sS -w '\n%{http_code}' \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/gleanwork/glean-developer-videos/branches/${GLEAN_DEVELOPER_VIDEOS_REF}")
+          status="${response##*$'\n'}"
+          body="${response%$'\n'*}"
+
+          if [[ "$status" == "200" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$status" == "404" ]] && [[ "$(jq -r '.message // empty' <<< "$body" 2>/dev/null || true)" == "Branch not found" ]]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping sync: gleanwork/glean-developer-videos@${GLEAN_DEVELOPER_VIDEOS_REF} does not exist yet."
+          else
+            echo "Unexpected response checking ${GLEAN_DEVELOPER_VIDEOS_REF}: HTTP $status" >&2
+            echo "$body" >&2
+            exit 1
+          fi
+
+      - name: Generate App Token
+        if: steps.check-ref.outputs.exists == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: gleanwork
+          repositories: glean-developer-site
+
       - name: Checkout repository
+        if: steps.check-ref.outputs.exists == 'true'
         uses: actions/checkout@v4
         with:
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Set up mise
+        if: steps.check-ref.outputs.exists == 'true'
         uses: jdx/mise-action@v4
         with:
           cache: true
@@ -55,19 +89,36 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install dependencies
+        if: steps.check-ref.outputs.exists == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Sync registry.json from gleanwork/glean-developer-videos
+        if: steps.check-ref.outputs.exists == 'true'
         env:
           GITHUB_TOKEN: ${{ steps.videos-token.outputs.token }}
+          GLEAN_DEVELOPER_VIDEOS_REF: released
         run: pnpm videos:sync
 
+      - name: Check for generated changes
+        if: steps.check-ref.outputs.exists == 'true'
+        id: check-generated
+        run: |
+          if [[ -n $(git status --porcelain -- data/videos-registry.json src/data/videos.json) ]]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "Changes detected in developer videos registry"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "Developer videos registry is already up to date"
+          fi
+
       - name: Check the synced videos
+        if: steps.check-generated.outputs.has_changes == 'true'
         run: pnpm vitest run src/components/Videos scripts/sync-videos.test.ts
         env:
           CI: 'true'
 
       - name: Create Pull Request
+        if: steps.check-generated.outputs.has_changes == 'true'
         id: create-pr
         uses: peter-evans/create-pull-request@v5
         with:
@@ -75,7 +126,7 @@ jobs:
           commit-message: 'chore: sync developer videos'
           title: 'Sync developer videos'
           body: |
-            Synced `registry.json` from gleanwork/glean-developer-videos.
+            Synced `registry.json` from `gleanwork/glean-developer-videos@released`.
 
             **Trigger reason**: ${{ github.event.inputs.reason || 'Scheduled sync' }}
 
@@ -83,6 +134,16 @@ jobs:
             - `src/data/videos.json`: what the Videos components read, with hosted media URLs
 
             A changed `sha256` means a new render was approved in the videos repo
-            (`gv registry --accept`); the frame comparison is in that repo's PR.
+            (`oncue registry --accept`); the frame comparison is in that repo's PR.
+
+            Please review the changes if needed, otherwise this PR will auto-merge when checks pass.
           branch: ci/sync-developer-videos
           delete-branch: true
+
+      - name: Enable Auto-Merge
+        if: steps.check-generated.outputs.has_changes == 'true' && steps.create-pr.outputs.pull-request-number != ''
+        uses: peter-evans/enable-pull-request-automerge@v3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          pull-request-number: ${{ steps.create-pr.outputs.pull-request-number }}
+          merge-method: squash
