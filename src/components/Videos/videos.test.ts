@@ -244,14 +244,49 @@ describe('gallery sections', () => {
     expect(sections.map((s) => s.id)).toEqual(['big', 'one', 'two']);
   });
 
-  it('groups Embed Glean and Connect your data in the current gallery', () => {
+  it('moves earlier one-video tracks after later multi-video tracks', () => {
+    const ordered = ['one', 'big', 'two'].map((id) => ({
+      id,
+      label: `Track ${id}`,
+      description: `About ${id}.`,
+    }));
+    const videos = [video('o1', 'one'), ...big, video('t1', 'two')];
+    const sections = gallerySections(ordered, videos, videos, true);
+    expect(ids(sections)).toEqual([
+      ['big', ['b1', 'b2']],
+      [MORE_VIDEOS_ID, ['o1', 't1']],
+    ]);
+    expect(sections[1].anchors).toEqual(['one', 'two']);
+  });
+
+  it('groups one-video tracks in the synced public gallery', () => {
     const videos = galleryVideos(false);
     const sections = gallerySections(VIDEO_TRACKS, videos, videos, true);
-    expect(sections.map((s) => s.id)).toEqual([
-      'platform-apis',
-      'mcp',
-      MORE_VIDEOS_ID,
-    ]);
-    expect(sections.at(-1)?.anchors).toEqual(['embed', 'connect-data']);
+    const populated = VIDEO_TRACKS.map((t) => ({
+      id: t.id,
+      count: videos.filter((v) => v.track === t.id).length,
+    })).filter(({ count }) => count > 0);
+    const multi = populated
+      .filter(({ count }) => count > 1)
+      .map(({ id }) => id);
+    const single = populated
+      .filter(({ count }) => count === 1)
+      .map(({ id }) => id);
+
+    expect(videos.length).toBeGreaterThan(0);
+    if (single.length >= 2) {
+      expect(sections.map((s) => s.id)).toEqual([...multi, MORE_VIDEOS_ID]);
+      expect(sections.at(-1)?.anchors).toEqual(single);
+      expect(sections.at(-1)?.mixed).toBe(true);
+    } else {
+      expect(sections.map((s) => s.id)).toEqual(populated.map(({ id }) => id));
+      expect(sections.every((s) => !s.mixed)).toBe(true);
+    }
+    expect(
+      sections
+        .flatMap((s) => s.shown)
+        .map((v) => v.id)
+        .sort(),
+    ).toEqual(videos.map((v) => v.id).sort());
   });
 });
