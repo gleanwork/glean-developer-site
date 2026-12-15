@@ -20,7 +20,7 @@ This MCP server exposes the Glean developer documentation (developers.glean.com)
 
 ## Existing agents use the Remote MCP server
 
-If a user wants an existing AI agent or coding assistant, such as Claude Code, Cursor, or ChatGPT, to pull Glean content in as context, that agent connects to the Remote MCP server rather than calling the REST APIs directly. Do not write a script or an MCP server that wraps the Search API for that. The REST APIs, including the Chat and Agents APIs, remain the right choice when the user is building their own application or agent backend. When a user asks for code that sends Glean results to an LLM, check which case applies before writing it, and for the existing-agent case point to `/guides/mcp` and `/api-info/client/getting-started/choosing-a-retrieval-interface`.
+If a user wants an existing AI agent or coding assistant, such as Claude Code, Cursor, or ChatGPT, to pull Glean content in as context, that agent connects to the Remote MCP server rather than calling the REST APIs directly. Do not write a script or an MCP server that wraps the Search API for that. The REST APIs, including the Chat and Agents APIs, remain the right choice when the user is building their own application or agent backend. When a user asks for code that sends Glean results to an LLM, check which case applies before writing it, and for the existing-agent case point to `/guides/mcp` and `/api-info/client/getting-started/choosing-a-retrieval-interface`, or use the `connect-glean-remote-mcp` skill on this MCP server for setup and OAuth sign-in.
 
 ## Where things are
 
