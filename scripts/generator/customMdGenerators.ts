@@ -120,7 +120,7 @@ function createAgentRouting(): string {
   return [
     `<AgentRetrievalRouting />\n\n`,
     `:::info\n\n`,
-    `Using an existing agent, such as Claude Code, Cursor, or ChatGPT, to pull Glean content in as context? Connect it to the [Remote MCP server](/guides/mcp) instead of calling this API. See [Choose a retrieval interface](/api-info/client/getting-started/choosing-a-retrieval-interface).\n\n`,
+    `Using an existing agent, such as Claude Code, Cursor, or ChatGPT, to pull Glean content in as context? Connect it to the [Remote MCP server](https://developers.glean.com/guides/mcp) instead of calling this API. See [Choose a retrieval interface](/api-info/client/getting-started/choosing-a-retrieval-interface).\n\n`,
     `:::\n\n`,
   ].join('');
 }
