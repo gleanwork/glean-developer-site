@@ -137,10 +137,11 @@
   list-style: none;
 }
 
-/* Keeps the "Beta:" label on the same line as the names it explains. */
+/* Keeps the "Beta:" label on the same line as the names it explains, level
+ * with the first row when the names wrap. */
 .bandPreviewGroup {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
 }
 
@@ -165,15 +166,27 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-/* Beta names read as one list: "Skills · Triggers". */
+/* Beta names read as one list: "Skills · Triggers". Every name carries a
+ * leading dot in a fixed-width slot; the list is pulled left by that width
+ * and clipped back, so the dot on whichever name starts a line (including a
+ * wrapped one) is hidden instead of dangling at the line start. */
 .bandPreviewList {
-  gap: 4px 6px;
+  --band-sep: 16px;
+  gap: 4px 0;
+  min-width: 0;
+  margin-left: calc(-1 * var(--band-sep));
+  clip-path: inset(0 0 0 var(--band-sep));
 }
 
-/* The li's own 5px gap spaces the dot from the name after it; the list's 6px
- * column gap spaces it from the name before. */
-.bandPreviewList > .bandStatus + .bandStatus::before {
+.bandPreviewList > .bandStatus {
+  gap: 0;
+}
+
+.bandPreviewList > .bandStatus::before {
   content: '·';
+  flex-shrink: 0;
+  width: var(--band-sep);
+  text-align: center;
   color: rgba(255, 255, 255, 0.5);
 }
 
@@ -242,8 +255,11 @@
     align-items: flex-start;
   }
 
+  /* Pin the tile to the title row rather than centring it on the wrapped
+   * status lines, so it lines up with the CTA's left edge below. */
   .bandContent {
     width: 100%;
+    align-items: flex-start;
   }
 
   /* Line the CTA up with the text column (44px tile + 18px gap). */
@@ -672,6 +688,12 @@ html[data-theme='dark'] .heroSecondary:hover {
 }
 
 /* Quickstart */
+/* Sized off the section, not the viewport: with the docs sidebar open the
+ * main column is far narrower than the window. */
+.quickstartSection {
+  container: quickstart / inline-size;
+}
+
 .quickstart {
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
@@ -683,7 +705,9 @@ html[data-theme='dark'] .heroSecondary:hover {
   align-items: start;
 }
 
-@media (max-width: 996px) {
+/* Below ~880px the code column drops under ~440px and the snippet's longest
+ * lines no longer fit, so stack the steps above the code. */
+@container quickstart (max-width: 880px) {
   .quickstart {
     grid-template-columns: 1fr;
   }
@@ -750,9 +774,18 @@ html[data-theme='dark'] .heroSecondary:hover {
   border-bottom: none;
   border-radius: 16px 16px 0 0;
   padding: 8px 8px 0;
+  /* Narrow columns scroll the tab strip instead of squeezing the labels. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quickstartTabs::-webkit-scrollbar {
+  display: none;
 }
 
 .quickstartTab {
+  flex-shrink: 0;
+  white-space: nowrap;
   border: none;
   background: transparent;
   color: #8b8f98;
@@ -774,6 +807,29 @@ html[data-theme='dark'] .heroSecondary:hover {
 
 .quickstartPanel > div:first-child {
   display: none;
+}
+
+/* Phones: give the code column back the card's padding and tighten the
+ * tabs and code so more of each line fits before it scrolls. */
+@container quickstart (max-width: 560px) {
+  .quickstart {
+    padding: 20px;
+    gap: 24px;
+  }
+
+  .quickstartTabs {
+    gap: 2px;
+    padding: 6px 6px 0;
+  }
+
+  .quickstartTab {
+    padding: 7px 10px;
+  }
+
+  .quickstartPanel .terminalPre {
+    padding: 16px;
+    font-size: 12.5px;
+  }
 }
 
 /* SDK grid */
