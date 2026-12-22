@@ -374,7 +374,10 @@ export function QuickstartTabs(): React.ReactElement {
   const snippet = QUICKSTART_SNIPPETS[lang];
 
   return (
-    <section className={styles.section} data-home-slot="quickstart">
+    <section
+      className={`${styles.section} ${styles.quickstartSection}`}
+      data-home-slot="quickstart"
+    >
       <div className={styles.quickstart}>
         <div>
           <div className={styles.quickstartEyebrow}>Quickstart</div>

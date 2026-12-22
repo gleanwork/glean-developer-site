@@ -666,6 +666,181 @@
     }
   },
   {
+    "id": "compare-release-note-versions",
+    "title": "Draft, publish, and version a release-note writer",
+    "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions.",
+    "sidebarLabel": "Compare release-note versions",
+    "surfaces": ["platform-api"],
+    "capabilities": ["agents"],
+    "status": "quickstart",
+    "visibility": "public",
+    "category": "agent",
+    "level": "Beginner",
+    "levels": { "minimal": true, "wow": false },
+    "timeEstimate": "~10 min",
+    "icon": "agent",
+    "requiredScopes": ["agents:read", "agents:write"],
+    "authMethod": ["client-api-oauth-or-token"],
+    "buildMethod": "scaffold",
+    "languages": ["typescript"],
+    "prerequisites": [
+      "Node.js 22.12.0 or newer",
+      "A Glean test instance with Code Search and User Memory Tool available, and permission to create, edit, publish, and delete your own test agents."
+    ],
+    "demoQueries": [
+      {
+        "query": "How can I try a release-note instruction change without publishing it?",
+        "expectedBehavior": "The writer is created and edited as a draft, then published. The CLI lists Component summaries with impact before Component summaries, reads the newer instructions, deletes the older version, and confirms only the newer snapshot remains. A final read returns the published baseline instructions."
+      }
+    ],
+    "codeAssets": [
+      {
+        "repoPath": "recipes/compare-release-note-versions",
+        "language": "typescript",
+        "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions."
+      }
+    ],
+    "steps": [
+      {
+        "kind": "scaffold",
+        "title": "Copy the example",
+        "description": "Copy the self-contained CLI and its tests.",
+        "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/compare-release-note-versions compare-release-note-versions"
+      },
+      {
+        "kind": "install",
+        "title": "Install the pinned dependencies",
+        "description": "Enter the copied directory once. Run the remaining commands there.",
+        "command": "cd compare-release-note-versions && npm ci"
+      },
+      {
+        "kind": "manual",
+        "title": "Run the offline tests",
+        "description": "Exercise the workflow with mocked HTTP responses. These tests do not access a tenant.",
+        "command": "npm test"
+      },
+      {
+        "kind": "configure",
+        "title": "Choose a test instance",
+        "description": "Use a trusted sandbox where you can publish a new writer. For non-interactive access, set GLEAN_SERVER_URL to the backend HTTPS origin and GLEAN_API_TOKEN to a user-scoped token with agents:read and agents:write. With both variables set, skip sign-in and omit --email and its value from the commands below."
+      },
+      {
+        "kind": "authenticate",
+        "title": "Sign in to Glean",
+        "description": "Authorize agents:read and agents:write with your work email. If discovery selects the wrong instance, use --server-url with your backend HTTPS origin instead of --email for login and subsequent commands.",
+        "command": "npm run login -- --email \"<work-email>\""
+      },
+      {
+        "kind": "verify-live",
+        "title": "Try drafts and versions on a disposable writer",
+        "description": "Publish a draft that groups changes by component and cites each PR. Save two snapshots, adding a user-impact sentence only to the second. The CLI prints the saved instructions and the still-published baseline so you can see the difference. It deletes the older snapshot, then --cleanup-agent removes this test writer. If creation times out, inspect Builder before trying again.",
+        "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent"
+      },
+      {
+        "kind": "run",
+        "title": "Keep a published writer and its newer snapshot",
+        "description": "Run without pauses to publish a fresh writer, delete the older snapshot, and retain the writer and Component summaries with impact. To remove them later, delete only the returned agent ID in your sandbox.",
+        "command": "npm start -- --email \"<work-email>\" --yes"
+      },
+      {
+        "kind": "manual",
+        "title": "Optional: inspect in your own terminal",
+        "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh writer. Inspect the edited draft at the first prompt and both snapshots at the second, then press Enter to finish."
+      }
+    ],
+    "execution": {
+      "type": "cli",
+      "questions": [
+        { "id": "work-email", "prompt": "What is your work email address?" }
+      ],
+      "auth": [
+        {
+          "kind": "oauth-with-token-fallback",
+          "scopes": ["agents:read", "agents:write"],
+          "setupCommand": "npm run login -- --email \"<work-email>\"",
+          "credentialVariable": "GLEAN_API_TOKEN"
+        }
+      ],
+      "verification": {
+        "kind": "automated",
+        "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent",
+        "expectedDuration": "about 1 minute after sign-in",
+        "startsOwnServer": false
+      },
+      "run": {
+        "command": "npm start -- --email \"<work-email>\" --yes",
+        "userBrowser": false
+      }
+    },
+    "architecture": [
+      {
+        "label": "Draft → published",
+        "caption": "edit instructions, then publish the baseline",
+        "icon": "terminal"
+      },
+      {
+        "label": "Saved versions",
+        "caption": "save two full definitions; inspect the newer one",
+        "icon": "agent"
+      },
+      {
+        "label": "Published writer",
+        "caption": "delete the older snapshot; verify the live instructions",
+        "icon": "agent"
+      }
+    ],
+    "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save both versions, read Component summaries with impact, delete only the returned ID for Component summaries, and verify the live instructions. The verification command also deletes this run’s agent; the run command retains it. Use --inspect only in a user terminal. Never target a writer by name or reuse an existing ID.",
+    "llmContext": "Use the pinned Glean auth provider and SDK. Use authenticated Platform REST for the draft flag and saved-version endpoints not exposed by the pinned SDK. Each version POST takes a complete agent definition and display_name. Follow returned IDs and cursors. Do not publish or restore the impact instructions.",
+    "goDependency": false,
+    "hidden": false,
+    "tags": ["agents", "platform-api", "versions"],
+    "content": {
+      "problem": "You want release notes to explain what changed for the user, but the live writer should keep grouping changes by component and citing each PR. Save the impact instruction as a version you can inspect without publishing it.",
+      "takeItFurther": [
+        "Inspect the remaining snapshot beside the published instructions in Builder. Use the agent ID from this run; separate runs can have the same display name."
+      ],
+      "guardrails": [
+        {
+          "title": "Use the ID returned by create",
+          "rule": "The CLI never accepts an existing agent ID or searches by name. If the create response is lost, check Builder before retrying. Do not rerun writes automatically."
+        },
+        {
+          "title": "Send complete snapshots",
+          "rule": "A version is not a patch. Include the tools, skill, search configuration, trigger, and instructions each time. Only the second snapshot adds the user-impact sentence."
+        },
+        {
+          "title": "Choose what to delete",
+          "rule": "The walkthrough deletes only the older returned version ID. Only the explicit --cleanup-agent option also deletes the newly created agent and its remaining version."
+        }
+      ],
+      "limitations": [
+        {
+          "title": "Definitions, not generated notes",
+          "description": "The CLI does not invoke the writer, fetch merged PRs, or publish release notes. The tool configuration mirrors the Builder example; review tool permissions before adapting it outside a sandbox."
+        }
+      ]
+    },
+    "codeWalkthrough": {
+      "intro": "The published baseline groups changes by component and cites the PR number. The newer saved version adds a user-impact sentence, without changing what is live.",
+      "examples": [
+        {
+          "title": "Build two complete version bodies",
+          "description": "Start from the same writer definition, including Code Search, User Memory Tool, the release-note-editor skill, Glean Search, and a chat trigger. Change only the instructions.",
+          "source": "src/definition.ts",
+          "language": "typescript",
+          "code": "export const starter = {\n  name: 'Release-Note Writer',\n  description: 'Turn supplied PR summaries into release notes.',\n  instructions: 'Turn supplied merged PR summaries into concise release notes.',\n\n  tools: [\n    {\n      tool_provider_id: 'native',\n      selected_tools: [\n        {\n          display_name: 'Code Search',\n        },\n        {\n          display_name: 'User Memory Tool',\n        },\n      ],\n      customisation_data: {\n        skip_confirmation: true,\n      },\n    },\n  ],\n\n  skills: [\n    {\n      display_name: 'release-note-editor',\n      main_content:\n        '---\\nname: release-note-editor\\ndescription: Check release notes against the supplied merged PR summaries.\\n---\\n\\nCheck each release-note item against its source summary. Use Code Search only to confirm a component name mentioned in the supplied summaries. Do not infer that a merged change has shipped. Flag unsupported claims, and never publish the notes.\\n',\n    },\n  ],\n\n  glean_search_config: {},\n  trigger: {\n    type: 'CHAT_MESSAGE',\n  },\n};\n\nexport const baseline = {\n  ...starter,\n  instructions:\n    starter.instructions +\n    ' Group changes by component and include the PR number for each item.',\n};\n\nexport const candidate = {\n  ...baseline,\n  instructions:\n    baseline.instructions +\n    ' End each item with one sentence explaining what changed for the user.',\n};\n"
+        },
+        {
+          "title": "Publish once and compare the saved version",
+          "description": "Edit the draft and publish the component-summary instructions. Save two named snapshots, then read the newer one by its returned ID to see the extra user-impact sentence. Delete the older snapshot and read the live writer: it still uses the component-summary instructions.",
+          "source": "src/workflow.ts",
+          "language": "typescript",
+          "code": "import { starter, baseline, candidate } from './definition.js';\nimport {\n  type Client,\n  writerResponse,\n  requireWriterState,\n  readSnapshot,\n  listVersions,\n} from './versions.js';\n\nexport async function run(\n  client: Client,\n  log: (s: string) => void,\n  pause: (message: string) => Promise<void>,\n  cleanupAgent = false,\n) {\n  log(\n    'Creating a new Release-Note Writer. If the create response is lost, inspect Builder before retrying.',\n  );\n\n  const { agent: created } = writerResponse.parse(\n    await client.request('POST', [], { ...starter, draft: true }),\n  );\n  const id = created.agent_id;\n  const versions = [id, 'versions'];\n  log(\n    `Created ${created.name} (${id}). Use this ID, not the name, to find this run.`,\n  );\n\n  try {\n    requireWriterState(created, id, starter.instructions, true);\n\n    const edit = writerResponse.parse(\n      await client.request('PATCH', [id], {\n        instructions: baseline.instructions,\n        draft: true,\n      }),\n    ).agent;\n    requireWriterState(edit, id, baseline.instructions, true);\n    log(`Edited draft: ${edit.instructions}`);\n    await pause('Inspect the edited draft before publishing.');\n\n    const published = writerResponse.parse(\n      await client.request('PATCH', [id], { draft: false }),\n    ).agent;\n    requireWriterState(published, id, baseline.instructions, false);\n    log(`Published baseline: ${published.instructions}`);\n\n    const save = async (display_name: string, agent: typeof starter) => {\n      const response = await client.request('POST', versions, {\n        display_name,\n        agent,\n      });\n      const saved = readSnapshot(response, display_name, agent.instructions);\n      return { display_name: saved.display_name, version_id: saved.version_id };\n    };\n\n    const older = await save('Component summaries', baseline);\n    const newer = await save('Component summaries with impact', candidate);\n    if (older.version_id === newer.version_id)\n      throw new Error(\n        'Both snapshots returned the same ID; cannot identify an older version to delete.',\n      );\n\n    const listed = await listVersions(client, versions, [newer, older]);\n    log(\n      `Saved versions (newest first): ${listed.map((v) => `${v.display_name} (${v.version_id})`).join(', ')}`,\n    );\n\n    const response = await client.request('GET', [\n      ...versions,\n      newer.version_id,\n    ]);\n    const version = readSnapshot(\n      response,\n      newer.display_name,\n      candidate.instructions,\n      newer.version_id,\n    );\n    log(\n      `Saved snapshot (${version.display_name}): ${version.agent.instructions}`,\n    );\n    await pause(\n      `Inspect both versions before deleting only ${older.display_name} (${older.version_id}).`,\n    );\n\n    await client.request('DELETE', [...versions, older.version_id]);\n    const remaining = await listVersions(client, versions, [newer]);\n    log(\n      `Remaining snapshot: ${remaining.map((v) => v.display_name).join(', ')}`,\n    );\n\n    const { agent: live } = await client.sdk.agents.get(id);\n    if (\n      live.agent_id !== id ||\n      live.name !== created.name ||\n      live.instructions !== published.instructions\n    )\n      throw new Error(\n        'The live writer no longer matches the published baseline.',\n      );\n    log(`Still published (${id}): ${live.instructions}`);\n  } finally {\n    if (cleanupAgent) {\n      log(\n        `Cleanup requested: deleting only this run’s agent (${id}). If deletion fails, check that ID in Builder.`,\n      );\n      await client.sdk.agents.delete(id);\n      log(`Deleted verification agent ${id}.`);\n    }\n  }\n}\n"
+        }
+      ]
+    }
+  },
+  {
     "id": "connect-mcp-hosts",
     "title": "Connect Glean MCP to your AI tools",
     "description": "Point Claude Code, Cursor, and Claude Desktop at your Glean MCP endpoint and run one enterprise task from each — same context, three surfaces.",
@@ -2497,6 +2672,183 @@
         {
           "title": "OAuth policy varies by tenant",
           "description": "Native Skills scopes may not yet be grantable everywhere. The login wrapper uses the legacy compatibility scope only for a recognized scope-grant failure; a user-scoped token remains an explicit fallback."
+        }
+      ]
+    }
+  },
+  {
+    "id": "manage-benefits-helper",
+    "title": "Manage a Benefits Helper agent",
+    "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo. The Agents CRUD APIs are generally available.",
+    "sidebarLabel": "Manage a benefits helper",
+    "surfaces": ["platform-api"],
+    "capabilities": ["agents"],
+    "status": "quickstart",
+    "visibility": "public",
+    "category": "agent",
+    "level": "Beginner",
+    "levels": { "minimal": true, "wow": false },
+    "timeEstimate": "~10 min",
+    "icon": "agent",
+    "requiredScopes": ["agents:read", "agents:write"],
+    "authMethod": ["client-api-oauth-or-token"],
+    "buildMethod": "scaffold",
+    "languages": ["typescript"],
+    "prerequisites": [
+      "Node.js 22.12.0 or newer",
+      "A Glean test instance and permission to create, edit, and delete agents.",
+      "The native Ask User Questions and Expert Search tools available in your test instance."
+    ],
+    "demoQueries": [
+      {
+        "query": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo.",
+        "expectedBehavior": "The CLI prints the complete create payload and follows POST 201 → GET 200 → PATCH 200 → GET 200 → DELETE 204 → GET 404. The second GET shows the added effective-date instruction and unchanged capabilities. Cleanup verification requires the agent-not-found problem for the same ID."
+      }
+    ],
+    "codeAssets": [
+      {
+        "repoPath": "recipes/manage-benefits-helper",
+        "language": "typescript",
+        "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo."
+      }
+    ],
+    "steps": [
+      {
+        "kind": "scaffold",
+        "title": "Copy the example",
+        "description": "Copy the self-contained CLI and its tests.",
+        "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/manage-benefits-helper manage-benefits-helper"
+      },
+      {
+        "kind": "install",
+        "title": "Install the pinned dependencies",
+        "description": "Enter the copied directory once. Run the remaining commands there.",
+        "command": "cd manage-benefits-helper && npm ci"
+      },
+      {
+        "kind": "manual",
+        "title": "Run the offline tests",
+        "description": "Exercise the workflow with mocked HTTP responses. These tests do not access a tenant.",
+        "command": "npm test"
+      },
+      {
+        "kind": "configure",
+        "title": "Choose a test instance",
+        "description": "Use a sandbox where you can publish and delete agents. For non-interactive access, set GLEAN_SERVER_URL and GLEAN_API_TOKEN in your environment to the trusted backend HTTPS origin and a user-scoped token with agents:read and agents:write. Skip sign-in and omit --email when using these variables."
+      },
+      {
+        "kind": "authenticate",
+        "title": "Sign in to Glean",
+        "description": "Authorize agents:read and agents:write with your work email. If discovery selects the wrong instance, use --server-url with your backend HTTPS origin instead of --email for login and subsequent commands.",
+        "command": "npm run login -- --email \"<work-email>\""
+      },
+      {
+        "kind": "manual",
+        "title": "Read the publish payload",
+        "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder."
+      },
+      {
+        "kind": "verify-live",
+        "title": "Publish and edit a Benefits Helper",
+        "description": "Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.",
+        "command": "npm start -- --email \"<work-email>\" --yes"
+      },
+      {
+        "kind": "run",
+        "title": "Run the disposable workflow",
+        "description": "Run without pauses to verify a new demo copy, including cleanup. If you already ran the verification step, the workflow is identical; there is no need to run it twice.",
+        "command": "npm start -- --email \"<work-email>\" --yes"
+      },
+      {
+        "kind": "manual",
+        "title": "Optional: inspect in your own terminal",
+        "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh copy. At each prompt, check the instructions and capabilities in Builder, then press Enter. On interruption the CLI attempts to delete only its returned ID. If cleanup cannot finish, find the printed ID in Builder and delete that demo copy manually."
+      }
+    ],
+    "execution": {
+      "type": "cli",
+      "questions": [
+        { "id": "work-email", "prompt": "What is your work email address?" }
+      ],
+      "auth": [
+        {
+          "kind": "oauth-with-token-fallback",
+          "scopes": ["agents:read", "agents:write"],
+          "setupCommand": "npm run login -- --email \"<work-email>\"",
+          "credentialVariable": "GLEAN_API_TOKEN"
+        }
+      ],
+      "verification": {
+        "kind": "automated",
+        "command": "npm start -- --email \"<work-email>\" --yes",
+        "expectedDuration": "about 1 minute after sign-in",
+        "startsOwnServer": false
+      },
+      "run": {
+        "command": "npm start -- --email \"<work-email>\" --yes",
+        "userBrowser": false
+      }
+    },
+    "architecture": [
+      {
+        "label": "TypeScript CLI",
+        "caption": "publish a disposable agent",
+        "icon": "terminal"
+      },
+      {
+        "label": "Agents API",
+        "caption": "read, patch, and read again",
+        "icon": "agent"
+      },
+      {
+        "label": "Agent Builder",
+        "caption": "inspect the effective-date rule",
+        "icon": "agent"
+      }
+    ],
+    "aiPrompt": "Scaffold Manage a Benefits Helper agent. Ask for the work email and run the offline tests. Use the official OAuth CLI with agents:read and agents:write or a user-scoped token. Explain that the live command publishes and deletes a disposable agent before running it. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem. Every run publishes a new Benefits Helper and deletes only the ID returned by that create call. If the create response is lost, do not retry blindly or delete an agent by name. No command accepts an existing agent ID.",
+    "llmContext": "Use the supplied definition from Agent Builder. Keep the display name Benefits Helper and distinguish runs by the returned agent ID. Update just instructions, compare the GET before and after the patch, and confirm the final 404 refers to the same agent. The video explicitly sets draft: false; the pinned SDK publishes by default. Show the complete payload, all six method/path pairs for this run, and the final DELETE 204 and GET 404 results.",
+    "goDependency": false,
+    "hidden": false,
+    "tags": ["agents", "platform-api", "crud"],
+    "content": {
+      "problem": "Benefits Helper answers benefits questions and links to the policy behind each answer. It can ask which region applies, cite the source, and have Policy Checker review the answer. In this walkthrough you publish that definition, make one change in code, check it in Agent Builder, and delete the demo agent.",
+      "takeItFurther": [
+        "Adapt the effective-date rule for a different policy requirement and repeat the workflow with a new demo copy."
+      ],
+      "guardrails": [
+        {
+          "title": "Isolate each run",
+          "rule": "Every run publishes a new Benefits Helper and deletes only the ID returned by that create call. If the create response is lost, do not retry blindly or delete an agent by name. No command accepts an existing agent ID."
+        },
+        {
+          "title": "Limit the update",
+          "rule": "Send only instructions in PATCH. Use only the returned ID for cleanup. If interrupted and deletion is unconfirmed, check that ID in Builder and delete the demo manually."
+        }
+      ],
+      "limitations": [
+        {
+          "title": "Definitions, not agent runs",
+          "description": "This verifies the stored definition and its lifecycle. It does not answer an employee question or evaluate benefits policy."
+        }
+      ]
+    },
+    "codeWalkthrough": {
+      "intro": "Start with the definition, then follow the returned agent ID through each request. The CLI prints the concrete paths for your run rather than reusing the ID in the video.",
+      "examples": [
+        {
+          "title": "Read the complete Benefits Helper definition",
+          "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder.",
+          "source": "src/definition.ts",
+          "language": "typescript",
+          "code": "import type { Glean } from '@gleanwork/api-client';\n\nexport const definition = {\n  name: 'Benefits Helper',\n  description: 'Answers benefits questions with links to the current policy.',\n  instructions:\n    'Answer benefits questions from the current policy. Ask which region applies when it matters. Use the policy-citation skill to link the source. Have Policy Checker verify the answer. If the policy is unclear, say so and use Expert search to suggest whom to ask.',\n\n  tools: [\n    {\n      tool_provider_id: 'native',\n      selected_tools: [\n        {\n          display_name: 'Ask User Questions',\n        },\n        {\n          display_name: 'Expert Search',\n        },\n      ],\n      customisation_data: {\n        skip_confirmation: true,\n      },\n    },\n  ],\n\n  skills: [\n    {\n      display_name: 'policy-citation',\n      main_content:\n        '---\\nname: policy-citation\\ndescription: Cite the current benefits policy that supports an answer.\\n---\\n\\nCheck the policy region and effective date. Link the policy title next to the claim it supports. If two policies disagree, point out the conflict instead of guessing.\\n',\n    },\n  ],\n\n  subagents: [\n    {\n      name: 'Policy Checker',\n      description:\n        'Checks whether the cited policy supports the proposed answer.',\n      instructions:\n        'Compare the answer with the cited policy. Check the region and effective date. Return a supported claim or identify what is missing.',\n      glean_search_config: {},\n    },\n  ],\n\n  glean_search_config: {},\n  trigger: {\n    type: 'CHAT_MESSAGE',\n  },\n} satisfies Parameters<Glean['agents']['create']>[0];\n"
+        },
+        {
+          "title": "Add an instruction without replacing the capabilities",
+          "description": "Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.",
+          "source": "src/workflow.ts",
+          "language": "typescript",
+          "code": "import type { Glean } from '@gleanwork/api-client';\nimport type { PlatformAgent } from '@gleanwork/api-client/models/components';\nimport { PlatformProblemDetailError } from '@gleanwork/api-client/models/errors';\nimport { definition } from './definition.js';\nimport { verifyPublished, verifyEdit } from './readback.js';\n\nexport const effectiveDate =\n  'Start each answer with the policy’s effective date, if stated.';\n\nexport async function run(\n  client: Glean,\n  log: (s: string) => void,\n  pause: (message: string) => Promise<void>,\n  signal?: AbortSignal,\n) {\n  signal?.throwIfAborted();\n\n  const { name } = definition;\n  log(\n    `Creating ${name}. If the response is lost, inspect Builder before trying again.`,\n  );\n  log(`POST /api/agents\\n${JSON.stringify(definition, null, 2)}`);\n\n  const { agent } = await client.agents.create(definition);\n  const id = agent.agent_id;\n  if (!id || agent.name !== name)\n    throw new Error(\n      'Unexpected create response; inspect Builder before retrying.',\n    );\n\n  const path = `/api/agents/${encodeURIComponent(id)}`;\n  log(`201 Created: ${name} (${id})`);\n  log(\n    `If cleanup is interrupted, open Builder and delete only the demo with ID ${id}.`,\n  );\n\n  try {\n    signal?.throwIfAborted();\n    const { agent: before } = await client.agents.get(id);\n    verifyPublished(before, definition, id);\n    log(\n      `GET ${path} → 200 OK\\nInstructions: ${before.instructions}\\n${showCapabilities(before)}`,\n    );\n    await pause(\n      `Open ${name} (${id}) in Builder and compare Instructions and Capabilities.`,\n    );\n\n    signal?.throwIfAborted();\n    const patch = {\n      instructions: `${definition.instructions} ${effectiveDate}`,\n    };\n    await client.agents.update(patch, id);\n    log(`PATCH ${path} → 200 OK\\n${JSON.stringify(patch, null, 2)}`);\n\n    const { agent: after } = await client.agents.get(id);\n    verifyEdit(before, after, patch.instructions);\n    log(\n      `GET ${path} → 200 OK\\nUpdated instructions: ${after.instructions}\\n${showCapabilities(after)}`,\n    );\n\n    signal?.throwIfAborted();\n    await pause('Refresh Builder and check the new sentence before deletion.');\n  } finally {\n    try {\n      await client.agents.delete(id);\n      log(`DELETE ${path} → 204 No Content`);\n    } catch (error) {\n      throw new Error(\n        `Could not confirm deletion of ${name} (${id}). If it still exists in Builder, manually delete only that ID.`,\n        { cause: error },\n      );\n    }\n  }\n\n  try {\n    await client.agents.get(id);\n  } catch (error) {\n    if (!(\n      error instanceof PlatformProblemDetailError &&\n      error.status === 404 &&\n      error.code === 'resource_not_found' &&\n      error.detail.toLowerCase() === 'agent not found'\n    ))\n      throw error;\n\n    log(`GET ${path} → 404 Agent not found. Cleanup verified.`);\n    return;\n  }\n\n  throw new Error(`Agent ${id} is still readable after deletion.`);\n}\n\nfunction showCapabilities(agent: PlatformAgent) {\n  return [\n    `Tools: ${agent.tools?.flatMap((provider) => provider.selected_tools?.map((t) => t.display_name) ?? []).join(', ')}`,\n    `Skills: ${agent.skills?.map((s) => s.display_name).join(', ')}`,\n    `Subagents: ${agent.subagents?.map((s) => s.name).join(', ')}`,\n    `Glean Search: ${agent.glean_search_config ? 'enabled' : 'disabled'}; trigger: ${agent.trigger?.type}`,\n  ].join('\\n');\n}\n"
         }
       ]
     }
@@ -4644,6 +4996,209 @@
         {
           "title": "Terminal Markdown renders after each turn",
           "description": "Interactive terminal mode consumes the API EventStream as it arrives but buffers one complete answer before rendering it once. Pipes and redirects receive each raw Markdown delta immediately and get a final newline on completion, so only terminal-rendered output is not token-by-token."
+        }
+      ]
+    }
+  },
+  {
+    "id": "structured-chat-output",
+    "title": "Return structured JSON from Chat",
+    "description": "Use the Platform Chat API to discover a structured-output-capable model, constrain a non-streaming Chat response to a JSON Schema, and read typed JSON alongside source citations.",
+    "sidebarLabel": "Return structured JSON",
+    "codeWalkthrough": {
+      "intro": "The runnable scaffold uses `glean.models.list()`, `glean.chat.create()`, the published Glean auth package, and the official TypeScript API client to request schema-validated JSON and citations.",
+      "examples": [
+        {
+          "title": "Configure the Platform API client",
+          "description": "Resolve the backend from work email or an explicit server URL, then construct `Glean` with a refreshable OAuth token provider or `GLEAN_API_TOKEN`.",
+          "source": "src/client.ts",
+          "language": "typescript",
+          "code": "import { Glean, type SDKOptions } from '@gleanwork/api-client';\nimport { createGleanTokenProvider, discoverGleanTenant } from '@gleanwork/auth';\n\n// Keep these identical to the `login` script in package.json.\nexport const SCOPES = ['chat', 'models'];\n\nconst LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);\n\nexport interface GleanClientTarget {\n  email?: string;\n  serverUrl?: string;\n}\n\nasync function resolveServerUrl({ email, serverUrl }: GleanClientTarget) {\n  const explicit = serverUrl?.trim();\n  if (explicit) return explicit;\n\n  const workEmail = email?.trim();\n  if (workEmail) return (await discoverGleanTenant(workEmail)).serverUrl;\n\n  const configured = process.env.GLEAN_SERVER_URL?.trim();\n  if (configured) return configured;\n\n  throw new Error(\n    'Pass --email or --server-url, or set GLEAN_SERVER_URL in your environment.',\n  );\n}\n\nexport async function createGleanClient(\n  target: GleanClientTarget,\n): Promise<Glean> {\n  const server = new URL(await resolveServerUrl(target));\n  const loopback = LOOPBACK_HOSTS.has(server.hostname);\n  if (\n    (server.protocol !== 'https:' && !loopback) ||\n    server.username ||\n    server.password ||\n    server.search ||\n    server.hash ||\n    (server.pathname && server.pathname !== '/') ||\n    (!loopback && server.port)\n  ) {\n    throw new Error('Use a complete Glean backend HTTPS origin.');\n  }\n\n  // GLEAN_API_TOKEN is a non-interactive fallback. Otherwise the provider\n  // reads and refreshes the credentials that `npm run login` stored.\n  const options = {\n    serverURL: server.origin,\n    apiToken:\n      process.env.GLEAN_API_TOKEN?.trim() ||\n      createGleanTokenProvider({ serverUrl: server.origin, scopes: SCOPES }),\n  } satisfies SDKOptions;\n\n  return new Glean(options);\n}\n"
+        },
+        {
+          "title": "Discover a structured-output model",
+          "description": "Paginate `glean.models.list()` (a beta endpoint, passing `X-Glean-Include-Experimental: true` via per-request `RequestOptions`) and pick a model whose `endpoints.chat.structured_output` is `true`, or validate an explicit `--model` selection against the catalog.",
+          "source": "src/models.ts",
+          "language": "typescript",
+          "code": "import type { Glean } from '@gleanwork/api-client';\nimport type { PlatformModel } from '@gleanwork/api-client/models/components';\n\nconst PAGE_SIZE = 100;\nconst MAX_PAGES = 10;\n\n// GET /api/models is a beta endpoint and requires X-Glean-Include-Experimental: true.\nconst BETA_REQUEST_OPTIONS = {\n  headers: { 'X-Glean-Include-Experimental': 'true' },\n} as const;\n\nexport async function listStructuredOutputModels(\n  client: Glean,\n): Promise<PlatformModel[]> {\n  const eligible: PlatformModel[] = [];\n  let cursor: string | undefined;\n\n  for (let pageIndex = 0; pageIndex < MAX_PAGES; pageIndex += 1) {\n    const page = await client.models.list(\n      PAGE_SIZE,\n      cursor,\n      BETA_REQUEST_OPTIONS,\n    );\n    for (const model of page.results) {\n      if (model.endpoints.chat?.structured_output === true) {\n        eligible.push(model);\n      }\n    }\n    if (!page.has_more || !page.next_cursor) break;\n    cursor = page.next_cursor;\n  }\n\n  return eligible;\n}\n\nexport async function selectStructuredOutputModel(\n  client: Glean,\n  requestedModel?: string,\n): Promise<PlatformModel> {\n  const eligible = await listStructuredOutputModels(client);\n  const firstEligible = eligible[0];\n  if (!firstEligible) {\n    throw new Error(\n      'No Chat model in GET /api/models reports endpoints.chat.structured_output: true for this caller.',\n    );\n  }\n\n  if (requestedModel) {\n    const match = eligible.find((model) => model.id === requestedModel);\n    if (!match) {\n      const available = eligible.map((model) => model.id).join(', ');\n      throw new Error(\n        `Model \"${requestedModel}\" does not report endpoints.chat.structured_output: true. Available models: ${available}`,\n      );\n    }\n    return match;\n  }\n\n  return firstEligible;\n}\n"
+        },
+        {
+          "title": "Define a dialect-compliant JSON Schema",
+          "description": "Declare a root `object` schema with `additionalProperties: false`, explicit `required` properties, and OpenAPI 3.0 `nullable: true` fields within Glean's schema limits.",
+          "source": "src/schema.ts",
+          "language": "typescript",
+          "code": "export interface TopicSummary {\n  topic: string;\n  summary: string;\n  key_points: string[];\n  owner: string | null;\n  needs_follow_up: boolean;\n}\n\n/**\n * Dialect-compliant JSON Schema for POST /api/chat `text.format`:\n * - Root `type: \"object\"` with `additionalProperties: false`\n * - Every property declared in `required`\n * - OpenAPI 3.0 `nullable: true` instead of JSON Schema type arrays\n */\nexport const TOPIC_SUMMARY_SCHEMA: Record<string, unknown> = {\n  type: 'object',\n  additionalProperties: false,\n  required: ['topic', 'summary', 'key_points', 'owner', 'needs_follow_up'],\n  properties: {\n    topic: {\n      type: 'string',\n      description: 'Short label for the topic answered.',\n    },\n    summary: {\n      type: 'string',\n      description: 'Concise factual summary grounded in retrieved documents.',\n    },\n    key_points: {\n      type: 'array',\n      description: 'Key factual takeaways from the retrieved documents.',\n      items: {\n        type: 'string',\n      },\n    },\n    owner: {\n      type: 'string',\n      nullable: true,\n      description:\n        'Owning team or person if stated in the retrieved documents; null otherwise.',\n    },\n    needs_follow_up: {\n      type: 'boolean',\n      description:\n        'True when the retrieved documents leave open questions or require follow-up.',\n    },\n  },\n};\n\nexport const TOPIC_SUMMARY_FORMAT = {\n  type: 'JSON_SCHEMA' as const,\n  name: 'topic_summary',\n  description: 'Structured summary of a company topic grounded in Glean.',\n  schema: TOPIC_SUMMARY_SCHEMA,\n  strict: true,\n};\n"
+        },
+        {
+          "title": "Request structured JSON and read citations",
+          "description": "Call `glean.chat.create()` with `model`, `store: false`, and `text.format` set to `JSON_SCHEMA`, then read `output[].content[].structured_output` and `annotations`.",
+          "source": "src/chat.ts",
+          "language": "typescript",
+          "code": "import type { PlatformChatCompletedResponse } from '@gleanwork/api-client/models/components';\nimport { createGleanClient, type GleanClientTarget } from './client.js';\nimport { selectStructuredOutputModel } from './models.js';\nimport { TOPIC_SUMMARY_FORMAT } from './schema.js';\n\nexport interface OutputTarget {\n  write(chunk: string): unknown;\n}\n\nexport interface StructuredChatOptions extends GleanClientTarget {\n  json?: boolean;\n  model?: string;\n  prompt: string;\n}\n\nexport interface CitationSource {\n  title?: string;\n  url?: string;\n  snippet?: string;\n}\n\nexport interface StructuredChatResult {\n  model: string;\n  structuredOutput: Record<string, unknown>;\n  citations: CitationSource[];\n}\n\nfunction extractStructuredOutput(\n  response: PlatformChatCompletedResponse,\n): Record<string, unknown> | undefined {\n  for (const message of response.output) {\n    if (message.type !== 'MESSAGE' || message.role !== 'ASSISTANT') continue;\n    for (const content of message.content) {\n      if (content.type === 'OUTPUT_TEXT' && content.structured_output) {\n        return content.structured_output;\n      }\n    }\n  }\n  return undefined;\n}\n\nfunction extractCitations(\n  response: PlatformChatCompletedResponse,\n): CitationSource[] {\n  const citations: CitationSource[] = [];\n  const seen = new Set<string>();\n\n  for (const message of response.output) {\n    for (const content of message.content) {\n      for (const annotation of content.annotations ?? []) {\n        const snippet = (annotation.snippets ?? [])\n          .map((item) => item.text.trim())\n          .filter(Boolean)\n          .join(' ');\n        for (const source of annotation.sources) {\n          const title =\n            'title' in source && typeof source.title === 'string'\n              ? source.title\n              : undefined;\n          const url =\n            'url' in source && typeof source.url === 'string'\n              ? source.url\n              : undefined;\n          const key = url ?? title ?? source.type;\n          if (seen.has(key)) continue;\n          seen.add(key);\n          citations.push({\n            ...(title ? { title } : {}),\n            ...(url ? { url } : {}),\n            ...(snippet ? { snippet } : {}),\n          });\n        }\n      }\n    }\n  }\n\n  return citations;\n}\n\nfunction formatCitations(citations: CitationSource[]): string {\n  if (citations.length === 0) return '';\n  let text = '\\nSources:\\n';\n  for (const [index, citation] of citations.entries()) {\n    text += `  ${index + 1}. ${citation.title ?? citation.url ?? 'Source'}\\n`;\n    if (citation.url) text += `     ${citation.url}\\n`;\n    if (citation.snippet) text += `     ${citation.snippet}\\n`;\n  }\n  return text;\n}\n\nexport async function runStructuredChat(\n  {\n    email,\n    json,\n    model: requestedModel,\n    prompt,\n    serverUrl,\n  }: StructuredChatOptions,\n  target: OutputTarget = process.stdout,\n): Promise<StructuredChatResult> {\n  const client = await createGleanClient({ email, serverUrl });\n  const selectedModel = await selectStructuredOutputModel(\n    client,\n    requestedModel,\n  );\n\n  const response = await client.chat.create({\n    input: prompt,\n    model: selectedModel.id,\n    store: false,\n    text: {\n      format: TOPIC_SUMMARY_FORMAT,\n    },\n  });\n\n  const parsed = extractStructuredOutput(response);\n  if (!parsed) {\n    throw new Error(\n      'Platform Chat completed without a structured_output object in the response.',\n    );\n  }\n\n  const citations = extractCitations(response);\n  if (json) {\n    target.write(`${JSON.stringify(parsed, null, 2)}\\n`);\n  } else {\n    target.write(\n      `Model: ${selectedModel.id}\\n\\n${JSON.stringify(parsed, null, 2)}\\n`,\n    );\n    const sourceText = formatCitations(citations);\n    if (sourceText) target.write(sourceText);\n  }\n\n  return {\n    model: selectedModel.id,\n    structuredOutput: parsed,\n    citations,\n  };\n}\n"
+        },
+        {
+          "title": "Report typed SDK and schema errors",
+          "description": "Catch `PlatformProblemDetailError` at the CLI boundary to report `400` schema or model errors, `422` validation failures at `/text/format`, request IDs, and retry hints without exposing credentials.",
+          "source": "src/errors.ts",
+          "language": "typescript",
+          "code": "import {\n  ConnectionError,\n  GleanBaseError,\n  PlatformProblemDetailError,\n  RequestTimeoutError,\n} from '@gleanwork/api-client/models/errors';\n\n/** Converts typed SDK errors into actionable CLI output. */\nexport function formatSdkError(error: unknown): string {\n  if (error instanceof PlatformProblemDetailError) {\n    const retryAfter = error.headers.get('retry-after');\n    const fieldErrors = (error.errors ?? []).map(\n      (item) => `  ${item.pointer}: ${item.detail}`,\n    );\n    return [\n      `HTTP ${error.status}: ${error.detail}`,\n      `Code: ${error.code}`,\n      ...fieldErrors,\n      `Request ID: ${error.request_id}`,\n      retryAfter ? `Retry after: ${retryAfter}` : undefined,\n    ]\n      .filter(Boolean)\n      .join('\\n');\n  }\n  if (error instanceof GleanBaseError) {\n    return `HTTP ${error.statusCode}: ${error.message}`;\n  }\n  if (error instanceof RequestTimeoutError) {\n    return 'The request timed out. Try again or increase the SDK timeout.';\n  }\n  if (error instanceof ConnectionError) {\n    return `Could not reach Glean: ${error.message}`;\n  }\n  return error instanceof Error ? error.message : String(error);\n}\n"
+        }
+      ]
+    },
+    "surfaces": ["platform-api"],
+    "capabilities": ["chat"],
+    "status": "quickstart",
+    "visibility": "public",
+    "category": "search",
+    "level": "Beginner",
+    "levels": { "minimal": true, "wow": false },
+    "timeEstimate": "~20 min",
+    "icon": "message-with-sparkles",
+    "requiredScopes": ["CHAT", "MODELS"],
+    "authMethod": ["client-api-oauth-or-token"],
+    "buildMethod": "scaffold",
+    "languages": ["typescript"],
+    "prerequisites": [
+      "Node.js 22.12.0 or newer. The steps use `npx` and `npm`. Install Node from https://nodejs.org if needed.",
+      "A Glean instance with content indexed and at least one Chat model supporting structured output",
+      "Your work email, or the complete Glean backend HTTPS origin",
+      "A tenant that permits the public OAuth client with `chat` and `models` scopes through DCR, or a user-scoped `GLEAN_API_TOKEN` fallback"
+    ],
+    "demoQueries": [
+      {
+        "query": "Summarize our PTO policy, key points, owner, and whether follow-up is needed.",
+        "expectedBehavior": "Discovers a model reporting `endpoints.chat.structured_output: true`, returns a validated JSON object matching the declared schema in `structured_output`, and prints grounded citation sources when the user's indexed content covers the topic."
+      }
+    ],
+    "codeAssets": [
+      {
+        "repoPath": "recipes/structured-chat-output",
+        "language": "typescript",
+        "description": "TypeScript CLI using `glean.models.list()` and `glean.chat.create()` with `text.format` (`JSON_SCHEMA`) to return validated JSON and citations"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Scaffold the project",
+        "description": "Copies the runnable TypeScript CLI and MSW fixture tests into a new directory. OAuth login and secure token storage come from the pinned `@gleanwork/auth` package.",
+        "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/structured-chat-output structured-chat-output",
+        "kind": "scaffold"
+      },
+      {
+        "title": "Install dependencies",
+        "command": "cd structured-chat-output && npm install",
+        "kind": "install"
+      },
+      {
+        "title": "Run the fixture tests",
+        "description": "Runs Vitest with MSW-backed fixtures, without credentials or live network access, covering `GET /api/models` discovery, `POST /api/chat` with `text.format`, `structured_output` and citation extraction, and `400` and `422` error formatting.",
+        "command": "npm test",
+        "kind": "manual"
+      },
+      {
+        "title": "Sign in with OAuth",
+        "description": "Discovers your Glean backend from work email and completes Authorization Code with PKCE for `chat`, `models`, and `offline_access`. Use `--server-url` for an explicit backend. If DCR is restricted, set `GLEAN_OAUTH_CLIENT_ID` for an administrator-provisioned public client. If OAuth is not available, set `GLEAN_API_TOKEN` later as a user-scoped fallback.",
+        "command": "npm run login -- --email \"<work-email>\"",
+        "kind": "authenticate"
+      },
+      {
+        "title": "Verify a structured Chat turn",
+        "description": "Lists models via `GET /api/models`, selects one that reports `endpoints.chat.structured_output: true`, sends one non-streaming `POST /api/chat` request with `text.format.type: JSON_SCHEMA`, and prints the validated JSON object with its citation sources.",
+        "command": "npm run verify -- --email \"<work-email>\" --prompt \"<chat-question>\"",
+        "kind": "verify-live"
+      },
+      {
+        "title": "Emit raw JSON for downstream code",
+        "description": "Runs the same structured extraction with `--json` so stdout contains only the validated JSON payload, ready to pipe into `jq` or another program. Pass `--model` to pin a specific structured-output-capable model ID.",
+        "command": "npm start -- --email \"<work-email>\" --prompt \"<chat-question>\" --json",
+        "kind": "run"
+      }
+    ],
+    "execution": {
+      "type": "cli",
+      "questions": [
+        { "id": "work-email", "prompt": "What is your work email address?" },
+        {
+          "id": "chat-question",
+          "prompt": "What topic in your Glean instance should Chat summarize into structured JSON?"
+        }
+      ],
+      "auth": [
+        {
+          "kind": "oauth-with-token-fallback",
+          "scopes": ["chat", "models"],
+          "setupCommand": "npm run login -- --email \"<work-email>\"",
+          "credentialVariable": "GLEAN_API_TOKEN"
+        }
+      ],
+      "verification": {
+        "kind": "automated",
+        "command": "npm run verify -- --email \"<work-email>\" --prompt \"<chat-question>\"",
+        "expectedDuration": "about 1 minute after sign-in",
+        "startsOwnServer": false
+      },
+      "run": {
+        "command": "npm start -- --email \"<work-email>\" --prompt \"<chat-question>\" --json",
+        "userBrowser": false
+      }
+    },
+    "architecture": [
+      {
+        "label": "Your CLI",
+        "caption": "prompt and JSON Schema",
+        "icon": "terminal"
+      },
+      {
+        "label": "Platform Models",
+        "caption": "endpoints.chat.structured_output",
+        "icon": "code"
+      },
+      {
+        "label": "Platform Chat",
+        "caption": "text.format JSON_SCHEMA",
+        "category": "search",
+        "emphasized": true
+      },
+      {
+        "label": "Validated JSON",
+        "caption": "structured_output + citations",
+        "icon": "code"
+      }
+    ],
+    "aiPrompt": "Scaffold and run the structured-chat-output quickstart. Ask for the user's work email and a topic in their Glean instance. Run the fixture tests, sign in with @gleanwork/auth through DCR OAuth using chat and models scopes (or GLEAN_API_TOKEN fallback), then run one non-streaming Platform Chat turn with text.format set to JSON_SCHEMA. Call glean.models.list() (a beta endpoint, sending X-Glean-Include-Experimental: true via per-request RequestOptions) to pick a model reporting endpoints.chat.structured_output: true (or validate --model against that catalog), then pass that model and a dialect-compliant root object schema with additionalProperties: false to glean.chat.create() with store: false. Read output[].content[].structured_output directly alongside annotations citations. Handle 400 schema/model errors and 422 validation failures at /text/format via PlatformProblemDetailError without exposing credentials. Do not use stream: true with JSON_SCHEMA, do not parse free-text answers by regex, and do not use legacy glean.client.chat.",
+    "llmContext": "Use Platform Models (GET /api/models, a beta endpoint that requires X-Glean-Include-Experimental: true via per-request RequestOptions on glean.models.list()) and Platform Chat (POST /api/chat) through @gleanwork/api-client. Structured output requires model to be set to an ID whose GET /api/models entry reports endpoints.chat.structured_output: true, and is not supported when stream is true. Send text.format with type JSON_SCHEMA, name, schema (root type object, max 64 KB, max 8 levels deep, additionalProperties: false, OpenAPI 3.0 nullable: true), and strict: true. Read the parsed JSON object from output[].content[].structured_output and citations from annotations. Glean returns 400 at /text/format/schema for unsupported schema keywords and 422 at /text/format with no conversation_id when the model answer fails validation. OAuth or user-scoped CHAT + MODELS token remains the permission boundary.",
+    "goDependency": false,
+    "hidden": false,
+    "tags": [
+      "chat",
+      "structured-output",
+      "json-schema",
+      "quickstart",
+      "platform-api"
+    ],
+    "content": {
+      "problem": "Parsing free-text Chat answers with regexes or sentinel strings is brittle when downstream code expects typed fields. Platform Chat supports `text.format` with `JSON_SCHEMA` so Glean constrains and validates the answer on the server and returns a parsed JSON object in `structured_output` alongside source citations.",
+      "takeItFurther": [
+        "Replace `TOPIC_SUMMARY_SCHEMA` in `src/schema.ts` with your own domain schema, keeping root `type: object` and `additionalProperties: false`.",
+        "Pipe `--json` output into `jq`, a webhook handler, or a typed database writer.",
+        "Retry or fall back cleanly when Glean returns `422` at `/text/format` because the turn could not produce a schema-valid answer."
+      ],
+      "limitations": [
+        {
+          "title": "Non-streaming only",
+          "description": "Structured output (`text.format.type: JSON_SCHEMA`) is not supported when `stream` is `true`. Use `glean.chat.create()`, not `createStream()`."
+        },
+        {
+          "title": "Requires an explicit compatible model",
+          "description": "`model` is required and must report `endpoints.chat.structured_output: true` in `GET /api/models`. `GET /api/models` is currently a beta endpoint, so `src/models.ts` sends `X-Glean-Include-Experimental: true` per request via SDK `RequestOptions`. Expert routing is disabled for structured-output turns."
+        },
+        {
+          "title": "Schema dialect and validation limits",
+          "description": "Schemas must have root `type: object`, stay at or below 64 KB serialized and 8 levels deep, set `additionalProperties: false`, and use OpenAPI 3.0 `nullable: true`. If the model answer does not match the schema, Glean returns HTTP `422` at `/text/format` with no `conversation_id`."
+        },
+        {
+          "title": "OAuth policy varies by tenant",
+          "description": "DCR may be disabled, restricted, or unable to grant `chat` and `models`. Use an administrator-provisioned public client when available; a user-scoped `GLEAN_API_TOKEN` with `CHAT` and `MODELS` scopes is the fallback."
         }
       ]
     }

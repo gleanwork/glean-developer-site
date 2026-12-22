@@ -147,8 +147,8 @@
     },
     {
       "id": "platform-agents",
-      "title": "Agents API",
-      "summary": "Run an agent you built in Agent Builder from your app, a script, or your own agent, with one call.",
+      "title": "Agent Run API",
+      "summary": "Run a Glean agent from code and read its answer and citations. For longer tasks, start a durable run and fetch its result by run ID.",
       "track": "platform-apis",
       "series": {
         "id": "platform-apis",
@@ -189,7 +189,7 @@
     {
       "id": "hitl-agent",
       "title": "Agents with human approval",
-      "summary": "The advanced Agents episode: pause a durable run before a tool call, show the reviewer its arguments, and resume only when they approve.",
+      "summary": "Build on the Agent Run API walkthrough: pause a durable run before a tool call, show the reviewer its arguments, and resume only when they approve.",
       "track": "platform-apis",
       "series": {
         "id": "platform-apis",
@@ -301,6 +301,86 @@
         "When a customer meeting is coming up, the receiver verifies the signature. Then it prints a prep request, ready to hand to an agent.",
         "Triggers is experimental, so expect changes. Presets today cover sources like calendar, Slack, and Jira. And every delivery is signed, so you can verify it.",
         "Try it in about twenty minutes. It's in the Glean cookbook, at developers.glean.com."
+      ]
+    },
+    {
+      "id": "platform-agents-manage",
+      "title": "Create, Read, Update, and Delete Glean Agents from Code",
+      "summary": "Publish Benefits Helper, change its instructions from code, verify the update in Agent Builder, and confirm the demo agent was deleted.",
+      "track": "platform-apis",
+      "series": {
+        "id": "platform-apis",
+        "label": "Platform APIs",
+        "position": 8
+      },
+      "type": "walkthrough",
+      "visibility": "public",
+      "durationSeconds": 90,
+      "version": 1,
+      "updated": "2026-12-12",
+      "related": {
+        "doc": "/cookbook/manage-benefits-helper",
+        "docId": "cookbook/manage-benefits-helper",
+        "docLabel": "Open the recipe",
+        "recipe": "manage-benefits-helper"
+      },
+      "media": {
+        "src": "https://ib39uabuf4khdnj5.public.blob.vercel-storage.com/platform-agents-manage.dd13cc6a3f.mp4",
+        "poster": "https://ib39uabuf4khdnj5.public.blob.vercel-storage.com/platform-agents-manage.cadf0c2538.webp",
+        "width": 1920,
+        "height": 1080
+      },
+      "transcript": [
+        "Meet Benefits Helper, a Glean agent that answers benefits questions and links to the policy behind each answer. We’ll start with its definition, publish it through the Agents API, and watch a change appear in Agent Builder. Then we’ll delete the demo agent and verify it’s gone.",
+        "Start with the instructions. Benefits Helper checks which region applies and links to the current policy. Under tools, it can ask a follow-up question or find an expert. The citation skill explains how to link evidence. Policy Checker is the subagent that reviews the answer. At the bottom are the chat trigger and the setting that tells Glean to publish.",
+        "To publish it, send this definition to the agents endpoint with draft set to false. Glean returns the new agent's ID.",
+        "Fetch the agent by ID.",
+        "Send a patch with just the instructions.",
+        "Both now show the effective-date instruction.",
+        "Delete the demo agent by ID.",
+        "Now fetch that same ID one last time: agent not found.",
+        "The Agents CRUD APIs are generally available."
+      ]
+    },
+    {
+      "id": "platform-agents-drafts-versions",
+      "title": "Draft and Publish a Glean Agent, Then Manage Its Versions",
+      "summary": "Create and publish Release-Note Writer, save two successive instruction sets, then inspect and delete a saved version without changing the published agent.",
+      "track": "platform-apis",
+      "series": {
+        "id": "platform-apis",
+        "label": "Platform APIs",
+        "position": 9
+      },
+      "type": "walkthrough",
+      "visibility": "public",
+      "durationSeconds": 90,
+      "version": 1,
+      "updated": "2026-12-12",
+      "related": {
+        "doc": "/cookbook/compare-release-note-versions",
+        "docId": "cookbook/compare-release-note-versions",
+        "docLabel": "Open the recipe",
+        "recipe": "compare-release-note-versions"
+      },
+      "media": {
+        "src": "https://ib39uabuf4khdnj5.public.blob.vercel-storage.com/platform-agents-drafts-versions.d3c673c5e9.mp4",
+        "poster": "https://ib39uabuf4khdnj5.public.blob.vercel-storage.com/platform-agents-drafts-versions.d341ed2131.webp",
+        "width": 1920,
+        "height": 1080
+      },
+      "transcript": [
+        "Release-Note Writer turns merged pull requests into release notes. Let’s publish a baseline, then improve it.",
+        "Start with the full draft payload. Code Search checks component names. The editing skill checks each summary. At the bottom, draft is true.",
+        "Create the draft. Keep its agent ID. Let’s open Builder. Here are the tools and the editing skill.",
+        "Patch the instructions to group changes by component and include each pull request number. The response still shows an unpublished draft.",
+        "Now patch draft to false. That publishes the same definition.",
+        "Save Component summaries. Each version takes a name and the complete agent definition, including tools, skill, and trigger.",
+        "The response returns version one.",
+        "For version two, keep those rules. Add one sentence on user impact. Saving this iteration doesn’t publish it.",
+        "List versions under the agent ID. Two appears first. Fetch it by ID and check the updated instruction.",
+        "Delete version one. List again: only the version with ID 2 remains. Fetch the agent: the original instructions are still live.",
+        "Learn more in the Agents API overview."
       ]
     },
     {
